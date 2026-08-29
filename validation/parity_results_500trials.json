@@ -1,0 +1,526 @@
+{
+  "generated_at": "2026-08-29 19:04:06",
+  "params_signature": "target_fs=8000;window_size=1024;overlap_ratio=0.5;freq_range=(300, 3000);peak_neighborhood=(15, 15);peak_threshold_dB=8.0;max_peaks_per_frame=5;target_zone_t=(1, 100);target_zone_f=(-80, 80);fan_out=10;freq_bits=10;dt_bits=10",
+  "tier_a": {
+    "per_track": [
+      {
+        "filename": "Al Stewart - Year of the Cat (Official Audio).wav",
+        "duration_s": 400.1,
+        "frames": 6251,
+        "peaks": 2058,
+        "hashes": 19448,
+        "fan_out": 9.45
+      },
+      {
+        "filename": "Bob Dylan - Mr. Tambourine Man (Official Audio).wav",
+        "duration_s": 332.1,
+        "frames": 5187,
+        "peaks": 1591,
+        "hashes": 14984,
+        "fan_out": 9.42
+      },
+      {
+        "filename": "Coffee & TV (Radio Edit).wav",
+        "duration_s": 319.0,
+        "frames": 4983,
+        "peaks": 1524,
+        "hashes": 14328,
+        "fan_out": 9.4
+      },
+      {
+        "filename": "Electric Relaxation.wav",
+        "duration_s": 226.1,
+        "frames": 3532,
+        "peaks": 1326,
+        "hashes": 12844,
+        "fan_out": 9.69
+      },
+      {
+        "filename": "Goodbye Pork Pie Hat - Charles Mingus (128k).wav",
+        "duration_s": 287.8,
+        "frames": 4496,
+        "peaks": 1305,
+        "hashes": 11978,
+        "fan_out": 9.18
+      },
+      {
+        "filename": "Hey Joe.wav",
+        "duration_s": 210.2,
+        "frames": 3282,
+        "peaks": 1057,
+        "hashes": 10000,
+        "fan_out": 9.46
+      },
+      {
+        "filename": "Kiss of Life.wav",
+        "duration_s": 251.3,
+        "frames": 3926,
+        "peaks": 1239,
+        "hashes": 11597,
+        "fan_out": 9.36
+      },
+      {
+        "filename": "Ocean Man - Ween - Topic (128k).wav",
+        "duration_s": 127.0,
+        "frames": 1982,
+        "peaks": 651,
+        "hashes": 6143,
+        "fan_out": 9.44
+      },
+      {
+        "filename": "Purple Rain.wav",
+        "duration_s": 521.9,
+        "frames": 8153,
+        "peaks": 2600,
+        "hashes": 24638,
+        "fan_out": 9.48
+      },
+      {
+        "filename": "Samurai.wav",
+        "duration_s": 288.4,
+        "frames": 4506,
+        "peaks": 1407,
+        "hashes": 13272,
+        "fan_out": 9.43
+      },
+      {
+        "filename": "Sly & The Family Stone - Family Affair (Official Audio).wav",
+        "duration_s": 187.0,
+        "frames": 2921,
+        "peaks": 833,
+        "hashes": 7519,
+        "fan_out": 9.03
+      },
+      {
+        "filename": "Talking Heads - Once In A Lifetime (Official Audio) - Talking Heads (128k).wav",
+        "duration_s": 258.3,
+        "frames": 4034,
+        "peaks": 1341,
+        "hashes": 12868,
+        "fan_out": 9.6
+      },
+      {
+        "filename": "Tudo O Que Voc\u00ea Podia Ser.wav",
+        "duration_s": 176.4,
+        "frames": 2755,
+        "peaks": 837,
+        "hashes": 7852,
+        "fan_out": 9.38
+      }
+    ],
+    "total_hashes": 167471,
+    "total_peaks": 17769,
+    "matlab_total_hashes": 167471,
+    "elapsed_s": 6.4,
+    "matlab_track_names": [
+      "Al Stewart - Year of the Cat (Official Audio).wav",
+      "Bob Dylan - Mr. Tambourine Man (Official Audio).wav",
+      "Coffee & TV (Radio Edit).wav",
+      "Electric Relaxation.wav",
+      "Goodbye Pork Pie Hat - Charles Mingus (128k).wav",
+      "Hey Joe.wav",
+      "Kiss of Life.wav",
+      "Ocean Man - Ween - Topic (128k).wav",
+      "Purple Rain.wav",
+      "Samurai.wav",
+      "Sly & The Family Stone - Family Affair (Official Audio).wav",
+      "Talking Heads - Once In A Lifetime (Official Audio) - Talking Heads (128k).wav",
+      "Tudo O Que Voc\u00ea Podia Ser.wav"
+    ],
+    "known_query": {
+      "protocol": "10 s snippet from track midpoint, white noise @ 6 dB SNR",
+      "n_correct": 13,
+      "n_total": 13,
+      "min_score": 6,
+      "max_runner_up": 3,
+      "per_track": [
+        {
+          "filename": "Al Stewart - Year of the Cat (Official Audio).wav",
+          "correct": true,
+          "score": 78,
+          "runner_up": 1,
+          "offset_s": 195.07,
+          "true_offset_s": 195.07
+        },
+        {
+          "filename": "Bob Dylan - Mr. Tambourine Man (Official Audio).wav",
+          "correct": true,
+          "score": 29,
+          "runner_up": 1,
+          "offset_s": 161.02,
+          "true_offset_s": 161.05
+        },
+        {
+          "filename": "Coffee & TV (Radio Edit).wav",
+          "correct": true,
+          "score": 33,
+          "runner_up": 1,
+          "offset_s": 154.5,
+          "true_offset_s": 154.49
+        },
+        {
+          "filename": "Electric Relaxation.wav",
+          "correct": true,
+          "score": 6,
+          "runner_up": 1,
+          "offset_s": 108.1,
+          "true_offset_s": 108.07
+        },
+        {
+          "filename": "Goodbye Pork Pie Hat - Charles Mingus (128k).wav",
+          "correct": true,
+          "score": 16,
+          "runner_up": 2,
+          "offset_s": 138.88,
+          "true_offset_s": 138.91
+        },
+        {
+          "filename": "Hey Joe.wav",
+          "correct": true,
+          "score": 113,
+          "runner_up": 1,
+          "offset_s": 100.1,
+          "true_offset_s": 100.09
+        },
+        {
+          "filename": "Kiss of Life.wav",
+          "correct": true,
+          "score": 7,
+          "runner_up": 1,
+          "offset_s": 120.7,
+          "true_offset_s": 120.67
+        },
+        {
+          "filename": "Ocean Man - Ween - Topic (128k).wav",
+          "correct": true,
+          "score": 62,
+          "runner_up": 2,
+          "offset_s": 58.5,
+          "true_offset_s": 58.48
+        },
+        {
+          "filename": "Purple Rain.wav",
+          "correct": true,
+          "score": 114,
+          "runner_up": 1,
+          "offset_s": 255.94,
+          "true_offset_s": 255.94
+        },
+        {
+          "filename": "Samurai.wav",
+          "correct": true,
+          "score": 8,
+          "runner_up": 3,
+          "offset_s": 139.2,
+          "true_offset_s": 139.22
+        },
+        {
+          "filename": "Sly & The Family Stone - Family Affair (Official Audio).wav",
+          "correct": true,
+          "score": 61,
+          "runner_up": 1,
+          "offset_s": 88.51,
+          "true_offset_s": 88.52
+        },
+        {
+          "filename": "Talking Heads - Once In A Lifetime (Official Audio) - Talking Heads (128k).wav",
+          "correct": true,
+          "score": 19,
+          "runner_up": 2,
+          "offset_s": 124.16,
+          "true_offset_s": 124.14
+        },
+        {
+          "filename": "Tudo O Que Voc\u00ea Podia Ser.wav",
+          "correct": true,
+          "score": 108,
+          "runner_up": 1,
+          "offset_s": 83.2,
+          "true_offset_s": 83.21
+        }
+      ]
+    }
+  },
+  "tier_b": null,
+  "tier_c": {
+    "snr_values": [
+      -6,
+      -3,
+      0,
+      3,
+      6,
+      9,
+      12,
+      15
+    ],
+    "snippet_lengths": [
+      3,
+      5,
+      10,
+      15
+    ],
+    "n_trials": 500,
+    "seed": 20260829,
+    "python_accuracy": [
+      [
+        9.0,
+        29.2,
+        58.4,
+        69.8
+      ],
+      [
+        14.4,
+        42.6,
+        76.4,
+        87.2
+      ],
+      [
+        26.2,
+        55.0,
+        83.6,
+        95.0
+      ],
+      [
+        35.2,
+        70.4,
+        94.6,
+        98.6
+      ],
+      [
+        47.4,
+        79.6,
+        99.0,
+        100.0
+      ],
+      [
+        53.8,
+        87.0,
+        98.2,
+        99.8
+      ],
+      [
+        61.0,
+        88.6,
+        99.8,
+        100.0
+      ],
+      [
+        65.4,
+        89.2,
+        99.4,
+        100.0
+      ]
+    ],
+    "matlab_accuracy": [
+      [
+        0.0,
+        30.0,
+        50.0,
+        70.0
+      ],
+      [
+        0.0,
+        50.0,
+        70.0,
+        80.0
+      ],
+      [
+        20.0,
+        70.0,
+        100.0,
+        100.0
+      ],
+      [
+        40.0,
+        80.0,
+        80.0,
+        100.0
+      ],
+      [
+        50.0,
+        90.0,
+        100.0,
+        100.0
+      ],
+      [
+        50.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      [
+        60.0,
+        90.0,
+        100.0,
+        100.0
+      ],
+      [
+        60.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    ],
+    "python_score": [
+      [
+        1.848,
+        4.022,
+        10.148,
+        17.428
+      ],
+      [
+        2.628,
+        6.312,
+        17.964,
+        29.96
+      ],
+      [
+        3.59,
+        9.356,
+        27.618,
+        45.844
+      ],
+      [
+        4.878,
+        13.756,
+        41.222,
+        64.658
+      ],
+      [
+        6.844,
+        17.796,
+        54.41,
+        98.626
+      ],
+      [
+        7.53,
+        23.122,
+        68.698,
+        110.788
+      ],
+      [
+        9.464,
+        24.678,
+        79.566,
+        131.57
+      ],
+      [
+        11.748,
+        28.71,
+        91.188,
+        147.492
+      ]
+    ],
+    "matlab_score": [
+      [
+        1.3,
+        4.3,
+        7.5,
+        18.8
+      ],
+      [
+        1.5,
+        5.9,
+        23.8,
+        27.6
+      ],
+      [
+        3.8,
+        7.4,
+        46.7,
+        43.7
+      ],
+      [
+        7.4,
+        14.8,
+        19.3,
+        58.9
+      ],
+      [
+        5.1,
+        26.9,
+        82.3,
+        77.1
+      ],
+      [
+        11.8,
+        23.2,
+        76.2,
+        114.9
+      ],
+      [
+        11.0,
+        18.0,
+        82.8,
+        195.4
+      ],
+      [
+        12.3,
+        25.7,
+        130.5,
+        151.4
+      ]
+    ],
+    "pearson_r": 0.9700013581579939,
+    "within_2se_pct": 71.875,
+    "mean_se_of_difference_pp": 7.8220074110925975,
+    "matlab_n_trials": 10,
+    "elapsed_s": 56.0
+  },
+  "checks": [
+    {
+      "tier": "A",
+      "name": "A1 parameters identical to MATLAB-stored struct",
+      "status": "PASS",
+      "detail": "all 13 hash-affecting + threshold params match"
+    },
+    {
+      "tier": "A",
+      "name": "A2 track inventory identical",
+      "status": "PASS",
+      "detail": "13 tracks"
+    },
+    {
+      "tier": "A",
+      "name": "A3 total hash count over all 13 tracks",
+      "status": "PASS",
+      "detail": "python=167471  matlab=167471  (exact)"
+    },
+    {
+      "tier": "A",
+      "name": "A4 hash layout well-formed",
+      "status": "PASS",
+      "detail": "uint32, max=363161664 < 2^30; f1,f2 in [1,346]; dt in [1,100] subset of [1, 100]"
+    },
+    {
+      "tier": "A",
+      "name": "A5 known-query identification (main_identify.m protocol)",
+      "status": "PASS",
+      "detail": "13/13 correct; lowest true score=6, highest wrong-track score=3 (threshold=5)"
+    },
+    {
+      "tier": "B",
+      "name": "B* per-track value parity",
+      "status": "SKIP",
+      "detail": "no fixtures; run validation/export_matlab_fixtures.m in MATLAB"
+    },
+    {
+      "tier": "C",
+      "name": "C1 accuracy surface correlates with MATLAB",
+      "status": "PASS",
+      "detail": "Pearson r = 0.970 over 32 conditions"
+    },
+    {
+      "tier": "C",
+      "name": "C2 cells agree within 2x binomial SE",
+      "status": "WARN",
+      "detail": "72% of cells within 2 SE (mean 2 SE = +/-15.6 pp; n_py=500, n_matlab=10)"
+    },
+    {
+      "tier": "C",
+      "name": "C3 accuracy increases with SNR and snippet length",
+      "status": "PASS",
+      "detail": "SNR-monotone=True, length-monotone=True"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+# ============================================================================
+# AUDIO — NEVER COMMITTED
+# ============================================================================
+# Two separate audio corpora, both excluded from version control:
+#
+#   data/audio_original_13/  copyrighted commercial tracks from the original
+#                            EE 30025 class project. Used ONLY for offline
+#                            MATLAB<->Python parity validation. Never served
+#                            by the API, never uploaded anywhere public.
+#
+#   data/audio_expanded/     CC-licensed / public-domain tracks for the live
+#                            demo database. Reproducible via the ingest
+#                            pipeline (backend/ingest/), so there is no reason
+#                            to commit the bytes -- the manifest is the record.
+#
+# The DERIVED fingerprint database (hashes) is fine to commit; it is not the
+# work. See data/README.md.
+data/audio_original_13/
+data/audio_expanded/
+
+# Belt-and-braces: no audio file of any kind, anywhere, by extension.
+# The one deliberate exception is matlab_reference/ assets, handled below.
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.aac
+*.wma
+*.aiff
+*.aif
+*.webm
+
+# The original project's crowd-noise recording. Provenance was never
+# documented in the class project, so it is treated as unclearable and kept
+# local-only. The scripts that consume it are preserved in matlab_reference/.
+matlab_reference/crowd_noise.mp3
+
+# ============================================================================
+# Ingest working area
+# ============================================================================
+data/ingest_tmp/
+data/logs/*.jsonl
+
+# ============================================================================
+# Python
+# ============================================================================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ============================================================================
+# Node / frontend
+# ============================================================================
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ============================================================================
+# OS / editor
+# ============================================================================
+.DS_Store
+.idea/
+.vscode/
+*.swp

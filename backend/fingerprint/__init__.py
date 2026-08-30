@@ -10,7 +10,7 @@ Pipeline:
           -> generate_fingerprints -> database build / search
 """
 
-from .params import DEFAULT, Params
+from .params import DEFAULT, DEPLOY, Params
 from .spectrogram import compute_spectrogram, hann_periodic
 from .peaks import find_peaks_constellation
 from .hashes import generate_fingerprints, unpack_hash
@@ -18,6 +18,7 @@ from .audio_io import load_audio, to_mono, resample_to, probe
 
 __all__ = [
     "DEFAULT",
+    "DEPLOY",
     "Params",
     "compute_spectrogram",
     "hann_periodic",

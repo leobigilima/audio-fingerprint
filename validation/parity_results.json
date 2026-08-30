@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-29 19:05:55",
+  "generated_at": "2026-08-29 20:00:04",
   "params_signature": "target_fs=8000;window_size=1024;overlap_ratio=0.5;freq_range=(300, 3000);peak_neighborhood=(15, 15);peak_threshold_dB=8.0;max_peaks_per_frame=5;target_zone_t=(1, 100);target_zone_f=(-80, 80);fan_out=10;freq_bits=10;dt_bits=10",
   "tier_a": {
     "per_track": [
@@ -111,7 +111,7 @@
     "total_hashes": 167471,
     "total_peaks": 17769,
     "matlab_total_hashes": 167471,
-    "elapsed_s": 6.6,
+    "elapsed_s": 6.1,
     "matlab_track_names": [
       "Al Stewart - Year of the Cat (Official Audio).wav",
       "Bob Dylan - Mr. Tambourine Man (Official Audio).wav",
@@ -465,7 +465,7 @@
     "within_2se_pct": 100.0,
     "mean_se_of_difference_pp": 11.13351513509486,
     "matlab_n_trials": 10,
-    "elapsed_s": 1.2
+    "elapsed_s": 1.1
   },
   "checks": [
     {

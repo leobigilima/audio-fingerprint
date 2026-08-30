@@ -101,7 +101,12 @@ def build(audio_dir: Path, db_path: Path, corpus: str, params=DEFAULT,
             filename=path.name,
             duration_s=len(audio) / fs,
             source_url=meta.get("source_url"),
-            license=meta.get("license"),
+            # The manifest names these license_id / license_name; the tracks
+            # table column is `license`. Mapping explicitly here rather than
+            # relying on the two schemas happening to agree -- they did not,
+            # and the symptom was every track showing license=None in /tracks
+            # while the manifest was perfectly correct.
+            license=meta.get("license_id"),
             license_url=meta.get("license_url"),
             attribution=meta.get("attribution"),
             checksum=meta.get("checksum"),

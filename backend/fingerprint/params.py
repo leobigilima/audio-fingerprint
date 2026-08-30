@@ -116,3 +116,54 @@ class Params:
 
 
 DEFAULT = Params()
+"""
+The reference parameter set: exactly what the MATLAB system was tuned to.
+
+Do not change these to improve the deployed demo. This object is what
+validation/parity_check.py compares against, and changing it silently
+invalidates the parity report. Deployment deviations go below, explicitly.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Deployment parameters
+# ---------------------------------------------------------------------------
+
+DEPLOY = DEFAULT.replace(match_threshold=8)
+"""
+What the live API runs with. Differs from the reference in exactly one value.
+
+match_threshold: 5 -> 8, measured rather than guessed.
+
+The original 5 was calibrated against a 13-track database, and the MATLAB
+source said so explicitly ("For a small database (< 50 tracks), 5 is
+reasonable. For larger databases, increase to reduce false positives."). The
+demo corpus is 113 tracks. The asymmetry that forces the change: a true match's
+score does not depend on database size, but the best FALSE match's score does,
+because every extra track is another chance for coincidental hash collisions to
+align.
+
+Measured on the 113-track database using the original 13 class tracks as a
+held-out impostor set -- real music the database has never seen, so any score
+they earn is by construction a false alignment (validation/tune_threshold.py,
+1440 genuine + 1440 impostor queries):
+
+    threshold 5 : false-accept rate 2.85%   <- the inherited value
+    threshold 8 : false-accept rate 0.00%   <- highest impostor score seen was 7
+
+The cost of raising it is close to zero where it matters. At 15 s / 15 dB SNR
+the false-reject rate is unchanged (0.8% either way); at 10 s / 15 dB it rises
+2.5 points. The cost concentrates in 3-second clips at 0 dB, a condition that
+already fails ~92% of the time at either threshold.
+
+Confidently naming the WRONG song is the failure a live demo cannot survive;
+asking the user to try again is not. Those costs are not symmetric, which is
+why the criterion here is "lowest threshold with zero observed false accepts"
+rather than an equal-error rate.
+
+Caveat, stated because it bounds the result: the impostor population is 1440
+queries drawn from only 13 distinct recordings. That is enough to show 5 is too
+low, and not enough to claim the true false-accept rate at 8 is exactly zero.
+Re-measure with a wider impostor set before treating 8 as final for a much
+larger corpus.
+"""

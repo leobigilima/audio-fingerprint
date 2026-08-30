@@ -43,7 +43,7 @@ from pydantic import BaseModel, Field
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fingerprint import DEFAULT, Params, database as db, identify  # noqa: E402
+from fingerprint import DEPLOY, Params, database as db, identify  # noqa: E402
 
 # --- Limits ---------------------------------------------------------------
 # A microphone query is a short clip. These caps exist so a malformed or
@@ -286,7 +286,9 @@ async def identify_clip(file: UploadFile = File(...)) -> IdentifyResponse:
 
     t0 = time.perf_counter()
     with get_db() as conn:
-        result = identify(conn, audio, fs, DEFAULT, corpus=SERVED_CORPUS)
+        # DEPLOY, not DEFAULT: the live threshold is the measured one.
+        # See params.py for the measurement behind the difference.
+        result = identify(conn, audio, fs, DEPLOY, corpus=SERVED_CORPUS)
         meta = {t.id: t for t in db.get_tracks(conn, corpus=SERVED_CORPUS)}
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 

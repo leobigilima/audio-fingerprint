@@ -1,11 +1,18 @@
-# Core DSP + storage. Pinned to the versions the parity report was produced
-# with; the port's numerics depend on scipy's resampling filter design, so a
-# major scipy bump is a reason to re-run validation/parity_check.py.
+# Core DSP + storage
+# Pinned to the versions validation/PARITY_REPORT.md was produced with. The
+# port's numerics depend on scipy's resampling filter design, so a scipy bump
+# is a reason to re-run validation/parity_check.py before trusting the port.
 numpy==2.5.2
 scipy==1.18.1
 soundfile==0.14.0
 
 # API
 fastapi==0.141.1
-uvicorn[standard]==0.38.0
-python-multipart==0.0.20
+uvicorn[standard]==0.52.4
+python-multipart==0.0.32
+
+# Dev / test
+pytest==9.1.1
+# Also the ingest pipeline's HTTP client -- see backend/ingest/sources.py for
+# why urllib is not usable against these APIs.
+httpx==0.28.1

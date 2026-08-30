@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Fingerprinting — MATLAB to the browser</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Audio Fingerprinting <span>— MATLAB → Python → browser</span></h1>
+    <p class="sub">
+      A Shazam-style identification system, ported from a MATLAB implementation
+      built for EE&nbsp;30025 at Notre Dame. Algorithm after
+      Wang&nbsp;(2003).
+    </p>
+    <nav role="tablist">
+      <button role="tab" data-tab="identify" aria-selected="true">Identify</button>
+      <button role="tab" data-tab="how" aria-selected="false">How it works</button>
+      <button role="tab" data-tab="origins" aria-selected="false">Origins</button>
+      <button role="tab" data-tab="catalogue" aria-selected="false">Catalogue</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= IDENTIFY ================= -->
+<section id="tab-identify" class="tab">
+  <div class="panel">
+    <h2>Listen and identify</h2>
+    <p class="muted small">
+      Play something from the catalogue near your microphone. The clip is
+      resampled to 8&nbsp;kHz mono in your browser and only the audio you
+      record is uploaded — nothing is stored, and a match returns metadata only.
+    </p>
+
+    <div class="mic-row">
+      <button id="record" class="primary">Record</button>
+      <select id="duration">
+        <option value="5">5 seconds</option>
+        <option value="10" selected>10 seconds</option>
+        <option value="15">15 seconds</option>
+      </select>
+      <button id="pick" class="ghost">Upload a clip instead</button>
+      <input id="file" type="file" accept="audio/*" hidden>
+    </div>
+
+    <div class="meter"><div id="bar"></div></div>
+    <div id="status" class="status">Ready.</div>
+
+    <div id="result" class="result hidden"></div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section id="tab-how" class="tab" hidden>
+  <div class="panel">
+    <h2>How it works</h2>
+
+    <div class="pipeline">
+      <span class="step">audio @ 8&nbsp;kHz</span><span class="arrow">→</span>
+      <span class="step">STFT</span><span class="arrow">→</span>
+      <span class="step">constellation peaks</span><span class="arrow">→</span>
+      <span class="step">combinatorial hashes</span><span class="arrow">→</span>
+      <span class="step">δt histogram</span>
+    </div>
+
+    <h3>1. Spectrogram</h3>
+    <p>
+      A 1024-sample Hann window with 50% overlap at 8&nbsp;kHz: 128&nbsp;ms per
+      frame, hopping 64&nbsp;ms, giving 7.8&nbsp;Hz per frequency bin. Only
+      300–3000&nbsp;Hz is kept — 346 bins. Below 300&nbsp;Hz is rumble that is
+      hard to localise; above 3&nbsp;kHz little survives lossy compression.
+    </p>
+
+    <h3>2. Constellation map</h3>
+    <p>
+      The spectrogram is reduced to a sparse set of peak <em>coordinates</em>,
+      discarding amplitude entirely. This is the source of the algorithm's
+      robustness: a spectral peak stays a peak under EQ, compression and
+      moderate noise — its level moves, its <em>location</em> does not. Throwing
+      away amplitude buys insensitivity to volume, equalisation and mild
+      distortion for free.
+    </p>
+    <p>
+      A point qualifies if it is the maximum in a 31×31 bin neighbourhood
+      <em>and</em> sits at least 8&nbsp;dB above that neighbourhood's mean. The
+      second test matters: it demands a mountain be tall relative to its
+      plateau, not merely the tallest point in a flat desert. At most 5 peaks
+      per frame survive, which keeps coverage even across the track.
+    </p>
+
+    <h3>3. Combinatorial hashing</h3>
+    <p>
+      One peak carries about 10 bits — it collides constantly. Wang's insight is
+      to pair each anchor peak with peaks in a target zone ahead of it, giving
+      <code>[f1, f2, Δt]</code>: 30 bits, about a million times more specific.
+    </p>
+    <p>
+      The cost is that a hash now needs <em>both</em> peaks to survive
+      degradation — probability p² instead of p. That is what the fan-out
+      parameter buys back. With F pairings per anchor the chance that at least
+      one hash from that anchor survives is p·(1−(1−p)<sup>F</sup>), which
+      climbs back towards p by about F&nbsp;=&nbsp;10.
+    </p>
+
+    <h3>4. Matching</h3>
+    <p>
+      For every query hash that hits the database, record
+      <code>Δt = t_database − t_query</code>. If the query really is an excerpt
+      of that track, every genuine match shares the <em>same</em> Δt — the
+      offset of the excerpt. Histogram them, and a true match is a sharp spike
+      while an unrelated track contributes only scattered coincidental
+      collisions.
+    </p>
+    <p>
+      This is why the score is the tallest histogram bin rather than the number
+      of matching hashes. Raw collision count grows with database size and with
+      how generic a track is; the time-aligned count does not.
+    </p>
+
+    <div class="callout">
+      <strong>Which is exactly why the threshold had to be re-measured.</strong>
+      A true match's score does not depend on database size. The best
+      <em>false</em> match's score does — every extra track is another chance
+      for collisions to align by accident. The original 13-track project used a
+      threshold of 5; at 113 tracks that admits a 2.85% false-accept rate, so
+      the live system runs at 8, where no false accept was observed.
+      <span class="small">Measured against the original 13 tracks as a held-out
+      impostor set.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ORIGINS ================= -->
+<section id="tab-origins" class="tab" hidden>
+  <div class="panel">
+    <h2>Origins: the MATLAB project</h2>
+    <p>
+      This started as a final project for <strong>EE&nbsp;30025 (Multimedia
+      Signals and Systems)</strong> at Notre Dame — a MATLAB implementation of
+      the algorithm in A.&nbsp;L.-C.&nbsp;Wang,
+      <em>"An Industrial-Strength Audio Search Algorithm"</em>, ISMIR 2003,
+      evaluated on 13 tracks for robustness against white noise and crowd noise
+      across a range of SNRs and snippet lengths.
+    </p>
+    <p>
+      That MATLAB code is preserved unmodified in the repository as the
+      reference implementation. It is not decoration: it is the ground truth the
+      Python port is validated against, and it is write-protected and
+      checksummed so it cannot drift.
+    </p>
+
+    <h3>The fan-out bug</h3>
+    <p>
+      The most instructive thing that went wrong. Wang's paper puts the fan-out
+      factor F — the number of hashes generated per anchor peak — at around 10.
+      The first working version of this system was producing an average fan-out
+      of roughly <strong>1.2</strong>.
+    </p>
+    <p>
+      Nothing looked broken. The pipeline ran, hashes were generated, clean
+      audio was identified correctly. What failed was <em>robustness</em>: add
+      noise, and recognition collapsed. The reason follows directly from the
+      probability argument above. At F&nbsp;≈&nbsp;1 each anchor gets
+      essentially one chance for its hash to survive, and a hash needs both of
+      its peaks intact. There was no redundancy to lose.
+    </p>
+    <p>
+      The cause was not the fan-out parameter — that was already set to 10. It
+      was that the <strong>target zone was too small to contain 10 peaks</strong>.
+      The fan-out loop was hitting the edge of the zone long before it hit its
+      cap, so the configured value was never reached. Widening the target zone
+      in both time and frequency, and loosening peak detection so the
+      constellation was denser to begin with, brought the fan-out up to its
+      configured value.
+    </p>
+
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Parameter</th><th class="num">Before</th><th class="num">After</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>target_zone_t</code></td><td class="num">[2, 50]</td><td class="num">[1, 100]</td><td>Twice the time span to find targets in</td></tr>
+        <tr><td><code>target_zone_f</code></td><td class="num">narrower</td><td class="num">[−80, 80]</td><td>Wider frequency band accepted</td></tr>
+        <tr><td><code>peak_neighborhood</code></td><td class="num">[20, 20]</td><td class="num">[15, 15]</td><td>Smaller suppression region → more peaks</td></tr>
+        <tr><td><code>peak_threshold_dB</code></td><td class="num">10</td><td class="num">8</td><td>Lower prominence bar → more peaks</td></tr>
+        <tr><td><strong>average fan-out</strong></td><td class="num">≈1.2</td><td class="num"><strong>9.42</strong></td><td>Redundancy restored</td></tr>
+        <tr><td><strong>total hashes</strong></td><td class="num">≈20,000</td><td class="num"><strong>167,471</strong></td><td>Across the same 13 tracks</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p class="small muted">
+      The before-column values are not reconstructed from memory: the project's
+      own <code>README.md</code> still documents them as the defaults, and the
+      comment on <code>target_zone_t</code> in
+      <code>get_default_params.m</code> still describes the old
+      <code>[2, 50]</code> range next to the new <code>[1, 100]</code> value —
+      a stale comment left behind by the fix. The after-column figures are
+      verified: the Python port reproduces 167,471 hashes exactly, matching the
+      saved MATLAB database.
+    </p>
+
+    <p>
+      The lesson is one about parameter interaction rather than about
+      fingerprinting. <code>fan_out</code> was a <em>ceiling</em>, not a target,
+      and it was silently capped by two other parameters that had no obvious
+      relationship to it. A parameter set to 10 and behaving as though it were 1
+      produces no error and no warning — only a system that is quietly fragile
+      in the one dimension it was built to be robust in.
+    </p>
+
+    <h3>The original evaluation</h3>
+    <p>
+      Recognition rate across SNR and snippet length, from the MATLAB system —
+      these are the original figures, not regenerated:
+    </p>
+
+    <figure>
+      <img src="assets/eval_accuracy_heatmap.png" alt="Recognition accuracy as a function of SNR and snippet length">
+      <figcaption>
+        Accuracy over SNR × snippet length, white Gaussian noise, 10 trials per
+        cell. The Python port reproduces this surface at Pearson r&nbsp;=&nbsp;0.97.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/eval_recognition_vs_snr.png" alt="Recognition rate versus SNR">
+      <figcaption>Recognition rate against SNR, one curve per snippet length.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/eval_crowd_accuracy_heatmap.png" alt="Recognition accuracy under crowd noise">
+      <figcaption>
+        The same experiment under recorded crowd noise rather than white noise —
+        closer to what a phone microphone in a bar actually faces.
+      </figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/match_scatterplot.png" alt="Scatterplot of matching and non-matching time pairs">
+      <figcaption>
+        Why the histogram works. A matching track's time pairs fall on a
+        diagonal line — one consistent offset. A non-matching track's are
+        scattered.
+      </figcaption>
+    </figure>
+
+    <h3>Porting it honestly</h3>
+    <p>
+      The port is validated against the MATLAB system rather than merely
+      inspired by it. Total hash count across the 13 original tracks matches
+      <strong>exactly</strong> — 167,471 in both — which required agreeing with
+      MATLAB on a number of details its own comments get wrong, including that
+      <code>peak_neighborhood = [15,15]</code> is used as a half-width (a 31×31
+      region) and that the local-mean window is truncated at the spectrogram
+      edges rather than padded.
+    </p>
+    <div class="callout">
+      <strong>What is not verified.</strong> Hash <em>counts</em> match exactly;
+      hash <em>values</em> have not been compared, because that needs a MATLAB
+      run on a machine that has MATLAB. The export script is written and the
+      harness upgrades itself automatically once its fixtures exist. Until then
+      the parity report records this as skipped, not passed.
+    </div>
+  </div>
+</section>
+
+<!-- ================= CATALOGUE ================= -->
+<section id="tab-catalogue" class="tab" hidden>
+  <div class="panel">
+    <h2>Catalogue</h2>
+    <p class="muted small">
+      Every track is Creative Commons Attribution, sourced and licence-checked
+      by an automated ingest pipeline. This app never serves audio — the link
+      goes to the original source.
+    </p>
+    <div id="catalogue" class="scroll"><p class="muted">Loading…</p></div>
+  </div>
+</section>
+
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -53,7 +53,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from fingerprint import DEFAULT, database as db, identify, load_audio  # noqa: E402
+from fingerprint import DEFAULT, identify, load_audio  # noqa: E402
+from fingerprint import database as db
 from fingerprint.degrade import add_noise  # noqa: E402
 
 EXPANDED_DIR = ROOT / "data" / "audio_expanded"

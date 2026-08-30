@@ -29,24 +29,33 @@ search costs one search request and nothing else.
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 import time
 import unicodedata
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+# `backend/` is the import root for this project's own packages, so `ingest`
+# and `fingerprint` are importable the same way from the CLI, the API and the
+# tests. Mixing `backend.ingest.x` and `ingest.x` in different modules breaks
+# relative imports depending on which entry point was used.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend.fingerprint import DEFAULT, database as db  # noqa: E402
-from backend.ingest import sources  # noqa: E402
-from backend.ingest.licenses import (  # noqa: E402
-    Policy, attribution_text, identify, url_for_version,
+from fingerprint import database as db  # noqa: E402
+from ingest import sources  # noqa: E402
+from ingest.licenses import (  # noqa: E402
+    Policy,
+    attribution_text,
+    identify,
+    url_for_version,
 )
-from backend.ingest.manifest import (  # noqa: E402
-    IngestLog, Manifest, ManifestEntry, sha256_file,
+from ingest.manifest import (  # noqa: E402
+    IngestLog,
+    Manifest,
+    ManifestEntry,
+    sha256_file,
 )
-from backend.ingest.validate import validate_file  # noqa: E402
+from ingest.validate import validate_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 AUDIO_DIR = ROOT / "data" / "audio_expanded"
@@ -227,15 +236,15 @@ def run(args: argparse.Namespace) -> int:
         conn.close()
 
     log.write("run_end", added=added, manifest_total=len(manifest.entries))
-    print(f"\n=== Summary ===")
+    print("\n=== Summary ===")
     for event, n in log.summary().items():
         print(f"  {event:<20} {n}")
     print(f"\n  corpus now: {len(manifest.entries)} tracks")
     print(f"  quarantined: {len(manifest.quarantine)} (run --review to inspect)")
     print(f"  log: {log.path.relative_to(ROOT)}")
     if added and not args.dry_run:
-        print(f"\nNext: python -m backend.build_db --audio data/audio_expanded "
-              f"--db data/fingerprints.sqlite")
+        print("\nNext: python -m backend.build_db --audio data/audio_expanded "
+              "--db data/fingerprints.sqlite")
     return 0
 
 

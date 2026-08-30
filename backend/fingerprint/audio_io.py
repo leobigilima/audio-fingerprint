@@ -27,7 +27,6 @@ from __future__ import annotations
 
 from math import gcd
 from pathlib import Path
-from typing import Tuple
 
 import numpy as np
 import soundfile as sf
@@ -57,7 +56,7 @@ def resample_to(audio: np.ndarray, fs: int, target_fs: int) -> np.ndarray:
     return signal.resample_poly(audio, int(target_fs) // g, int(fs) // g)
 
 
-def load_audio(path: str | Path, params: Params) -> Tuple[np.ndarray, int]:
+def load_audio(path: str | Path, params: Params) -> tuple[np.ndarray, int]:
     """
     Read a file and return it mono at ``params.target_fs``.
 

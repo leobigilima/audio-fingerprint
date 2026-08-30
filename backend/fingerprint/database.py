@@ -39,14 +39,12 @@ client; see api/ for how that is enforced.
 from __future__ import annotations
 
 import sqlite3
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Iterator, Optional, Sequence
 
 import numpy as np
 
-from .params import DEFAULT, Params
+from .params import Params
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tracks (
@@ -102,11 +100,11 @@ class TrackRecord:
     id: int
     title: str
     artist: str
-    duration_s: Optional[float] = None
-    source_url: Optional[str] = None
-    license: Optional[str] = None
-    license_url: Optional[str] = None
-    attribution: Optional[str] = None
+    duration_s: float | None = None
+    source_url: str | None = None
+    license: str | None = None
+    license_url: str | None = None
+    attribution: str | None = None
     corpus: str = "expanded"
     n_hashes: int = 0
 
@@ -197,10 +195,13 @@ def insert_fingerprints(
     hash_times: np.ndarray,
 ) -> int:
     """Bulk-insert one track's hashes. Caller commits."""
+    # strict=True: hashes and hash_times are produced together and must stay
+    # the same length. Silent truncation here would corrupt a track's index.
     rows = zip(
         (int(h) for h in hashes),
         (track_id for _ in range(len(hashes))),
         (int(t) for t in hash_times),
+        strict=True,
     )
     conn.executemany(
         "INSERT INTO fingerprints (hash, track_id, offset_frame) VALUES (?,?,?)",

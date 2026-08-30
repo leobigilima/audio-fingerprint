@@ -45,11 +45,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import Enum
-from typing import Optional
+from enum import StrEnum
 
 
-class Policy(str, Enum):
+class Policy(StrEnum):
     AUTO_ACCEPT = "auto_accept"   # public domain or attribution-only
     REVIEW = "review"             # needs a human decision
     REJECT = "reject"             # actively disallowed for this project
@@ -166,10 +165,10 @@ _URL_RE = re.compile(
 
 
 def identify(
-    license_url: Optional[str] = None,
-    license_code: Optional[str] = None,
-    license_name: Optional[str] = None,
-) -> tuple[License, Optional[str]]:
+    license_url: str | None = None,
+    license_code: str | None = None,
+    license_name: str | None = None,
+) -> tuple[License, str | None]:
     """
     Resolve a licence from whatever the source provided.
 
@@ -183,7 +182,7 @@ def identify(
     Anything that does not resolve returns UNKNOWN, which is REVIEW policy.
     Guessing here would defeat the point of the module.
     """
-    version: Optional[str] = None
+    version: str | None = None
 
     if license_url:
         m = _URL_RE.search(license_url)
@@ -227,7 +226,7 @@ def identify(
     return UNKNOWN, None
 
 
-def url_for_version(lic: License, version: Optional[str]) -> str:
+def url_for_version(lic: License, version: str | None) -> str:
     """
     The deed URL for the SPECIFIC version of a licence.
 
@@ -243,8 +242,8 @@ def url_for_version(lic: License, version: Optional[str]) -> str:
 
 
 def attribution_text(
-    title: str, creator: str, lic: License, version: Optional[str],
-    source_url: Optional[str] = None,
+    title: str, creator: str, lic: License, version: str | None,
+    source_url: str | None = None,
 ) -> str:
     """
     Build a TASL-style credit line (Title, Author, Source, Licence).

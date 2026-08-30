@@ -29,21 +29,22 @@ from __future__ import annotations
 import io
 import os
 import sqlite3
+import sys
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator, Optional
 
 import numpy as np
 import soundfile as sf
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fingerprint import DEPLOY, Params, database as db, identify  # noqa: E402
+from fingerprint import DEPLOY, identify  # noqa: E402
+from fingerprint import database as db
 
 # --- Limits ---------------------------------------------------------------
 # A microphone query is a short clip. These caps exist so a malformed or
@@ -114,10 +115,10 @@ class Attribution(BaseModel):
     client needs this to display a compliant credit -- shipping it by default
     is what makes the demo licence-correct rather than licence-hopeful.
     """
-    license: Optional[str] = None
-    license_url: Optional[str] = None
-    attribution: Optional[str] = None
-    source_url: Optional[str] = None
+    license: str | None = None
+    license_url: str | None = None
+    attribution: str | None = None
+    source_url: str | None = None
 
 
 class Candidate(BaseModel):
@@ -130,21 +131,21 @@ class Candidate(BaseModel):
 
 class IdentifyResponse(BaseModel):
     matched: bool
-    title: Optional[str] = None
-    artist: Optional[str] = None
-    offset_s: Optional[float] = Field(
+    title: str | None = None
+    artist: str | None = None
+    offset_s: float | None = Field(
         None, description="Matched position within the track, in seconds."
     )
-    score: Optional[int] = None
-    confidence: Optional[float] = Field(
+    score: int | None = None
+    confidence: float | None = Field(
         None, description="0-1 heuristic. See the note in the source; not a probability."
     )
     threshold: int
     query_hashes: int
     query_duration_s: float
     elapsed_ms: int
-    attribution: Optional[Attribution] = None
-    search_url: Optional[str] = Field(
+    attribution: Attribution | None = None
+    search_url: str | None = Field(
         None,
         description="External search link. This API never serves audio itself.",
     )
@@ -155,11 +156,11 @@ class TrackOut(BaseModel):
     id: int
     title: str
     artist: str
-    duration_s: Optional[float] = None
-    license: Optional[str] = None
-    license_url: Optional[str] = None
-    attribution: Optional[str] = None
-    source_url: Optional[str] = None
+    duration_s: float | None = None
+    license: str | None = None
+    license_url: str | None = None
+    attribution: str | None = None
+    source_url: str | None = None
     n_hashes: int
 
 
@@ -213,7 +214,7 @@ def _decode_upload(raw: bytes, filename: str) -> tuple[np.ndarray, int]:
             f"Could not decode '{filename}'. Supported: WAV, FLAC, OGG, AIFF, MP3. "
             "WebM/Opus is not supported -- send WAV. "
             f"(decoder said: {exc})",
-        )
+        ) from exc
     if audio.size == 0:
         raise HTTPException(400, "Uploaded audio is empty.")
     return audio.mean(axis=1), int(fs)

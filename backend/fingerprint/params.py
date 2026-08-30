@@ -16,7 +16,6 @@ decision MATLAB made implicitly.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Tuple
 
 
 @dataclass(frozen=True)
@@ -37,12 +36,12 @@ class Params:
     overlap_ratio: float = 0.5
     # 50% overlap -> hop size = 512 samples = 64 ms per frame.
 
-    freq_range: Tuple[int, int] = (300, 3000)
+    freq_range: tuple[int, int] = (300, 3000)
     # Below 300 Hz: rumble and room noise, hard to localise peaks.
     # Above 3000 Hz: little energy survives lossy compression, noise-sensitive.
 
     # === Constellation map (peak detection) ===
-    peak_neighborhood: Tuple[int, int] = (15, 15)
+    peak_neighborhood: tuple[int, int] = (15, 15)
     # (freq_bins, time_frames). NOTE, and this matters for the port: the MATLAB
     # code uses these as neighbourhood HALF-widths --
     #     se = ones(2*hood_f + 1, 2*hood_t + 1)
@@ -60,14 +59,14 @@ class Params:
     # loud region cannot dominate the constellation.
 
     # === Combinatorial hashing ===
-    target_zone_t: Tuple[int, int] = (1, 100)
+    target_zone_t: tuple[int, int] = (1, 100)
     # Time offsets (in frames) of the target zone ahead of each anchor.
     # At 64 ms/frame this is 64 ms to 6.4 s ahead.
     # (The MATLAB comment still cites the pre-tuning "[2,50] = 128ms to 3.2 sec"
     # numbers; the *value* was widened to [1,100] during the fan-out fix and the
     # stale comment was never updated. See docs/origins.md.)
 
-    target_zone_f: Tuple[int, int] = (-80, 80)
+    target_zone_f: tuple[int, int] = (-80, 80)
     # Symmetric in frequency: pair with peaks both above and below the anchor.
 
     fan_out: int = 10
@@ -89,8 +88,8 @@ class Params:
     # the expanded corpus (Phase 4) rather than assuming it transfers.
 
     # === Evaluation ===
-    test_snr_values: Tuple[int, ...] = (-6, -3, 0, 3, 6, 9, 12, 15)
-    test_snippet_lengths: Tuple[int, ...] = (3, 5, 10, 15)
+    test_snr_values: tuple[int, ...] = (-6, -3, 0, 3, 6, 9, 12, 15)
+    test_snippet_lengths: tuple[int, ...] = (3, 5, 10, 15)
     test_trials_per_condition: int = 10
 
     # ---- derived quantities -------------------------------------------------
@@ -110,7 +109,7 @@ class Params:
         """Seconds of audio advanced per frame -- converts frame offsets to time."""
         return self.hop_size / self.target_fs
 
-    def replace(self, **kw) -> "Params":
+    def replace(self, **kw) -> Params:
         """Return a copy with fields overridden (for experiments, not production)."""
         return replace(self, **kw)
 

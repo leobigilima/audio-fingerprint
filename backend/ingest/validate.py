@@ -21,13 +21,16 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
-
-from ..fingerprint import (
-    DEFAULT, Params, compute_spectrogram, find_peaks_constellation,
-    generate_fingerprints, load_audio, probe,
+from fingerprint import (
+    DEFAULT,
+    Params,
+    compute_spectrogram,
+    find_peaks_constellation,
+    generate_fingerprints,
+    load_audio,
+    probe,
 )
 
 MIN_DURATION_S = 30.0
@@ -49,11 +52,11 @@ class ValidationResult:
     format: str = ""
     n_peaks: int = 0
     n_hashes: int = 0
-    duplicate_of: Optional[str] = None
+    duplicate_of: str | None = None
 
 
 def validate_file(
-    path: Path, conn: Optional[sqlite3.Connection] = None, params: Params = DEFAULT
+    path: Path, conn: sqlite3.Connection | None = None, params: Params = DEFAULT
 ) -> ValidationResult:
     """Run every check against one downloaded file."""
     path = Path(path)
@@ -120,7 +123,7 @@ def validate_file(
 def find_duplicate(
     conn: sqlite3.Connection, hashes: np.ndarray, times: np.ndarray,
     params: Params = DEFAULT,
-) -> Optional[tuple[str, float]]:
+) -> tuple[str, float] | None:
     """
     Detect a track already in the database, by fingerprint rather than by bytes.
 
@@ -136,8 +139,8 @@ def find_duplicate(
     alignment rather than raw collision count is what keeps two different tracks
     that merely share a drum loop from being called duplicates.
     """
-    from ..fingerprint import database as db
-    from ..fingerprint.matcher import score_alignments
+    from fingerprint import database as db
+    from fingerprint.matcher import score_alignments
 
     pairs = db.lookup(conn, hashes)
     if pairs.shape[0] == 0:

@@ -27,9 +27,9 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 MANIFEST_VERSION = 1
 
@@ -41,12 +41,12 @@ class ManifestEntry:
     artist: str
     source: str
     source_id: str
-    source_url: Optional[str]
-    download_url: Optional[str]
+    source_url: str | None
+    download_url: str | None
     license_id: str
     license_name: str
-    license_url: Optional[str]
-    license_version: Optional[str]
+    license_url: str | None
+    license_version: str | None
     attribution: str
     date_added: str
     checksum: str                 # sha256 of the file as stored
@@ -104,10 +104,10 @@ class Manifest:
 
     # --- de-duplication ----------------------------------------------------
 
-    def has_checksum(self, checksum: str) -> Optional[ManifestEntry]:
+    def has_checksum(self, checksum: str) -> ManifestEntry | None:
         return next((e for e in self.entries if e.checksum == checksum), None)
 
-    def has_source_id(self, source: str, source_id: str) -> Optional[ManifestEntry]:
+    def has_source_id(self, source: str, source_id: str) -> ManifestEntry | None:
         return next((e for e in self.entries
                      if e.source == source and e.source_id == source_id), None)
 
@@ -150,7 +150,7 @@ class IngestLog:
     it is the half that explains why the corpus looks the way it does.
     """
 
-    def __init__(self, log_dir: Path, run_id: Optional[str] = None) -> None:
+    def __init__(self, log_dir: Path, run_id: str | None = None) -> None:
         self.run_id = run_id or time.strftime("%Y%m%dT%H%M%S")
         self.path = Path(log_dir) / f"ingest-{self.run_id}.jsonl"
         self.path.parent.mkdir(parents=True, exist_ok=True)

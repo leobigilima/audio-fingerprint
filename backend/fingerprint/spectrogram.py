@@ -26,8 +26,6 @@ faithfully.
 
 from __future__ import annotations
 
-from typing import Tuple
-
 import numpy as np
 
 from .params import Params
@@ -51,7 +49,7 @@ def hann_periodic(n: int) -> np.ndarray:
 
 def compute_spectrogram(
     audio: np.ndarray, fs: int, params: Params
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Compute the power spectrogram in dB, trimmed to the analysis band.
 

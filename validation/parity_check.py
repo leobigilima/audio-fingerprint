@@ -57,8 +57,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
 from fingerprint import (  # noqa: E402
-    DEFAULT, Params, compute_spectrogram, find_peaks_constellation,
-    generate_fingerprints, load_audio, database as db, identify,
+    DEFAULT,
+    Params,
+    compute_spectrogram,
+    find_peaks_constellation,
+    generate_fingerprints,
+    identify,
+    load_audio,
+)
+from fingerprint import (
+    database as db,
 )
 from fingerprint.degrade import add_noise  # noqa: E402
 
@@ -273,8 +281,8 @@ def tier_b(rep: Report, params: Params) -> dict | None:
         ml_h = np.atleast_1d(m["hashes"]).astype(np.uint32)
         ml_shape = tuple(np.atleast_1d(m["S_size"]).astype(int).tolist())
 
-        py_set = set(zip(pf.tolist(), pt.tolist()))
-        ml_set = set(zip(ml_pf.tolist(), ml_pt.tolist()))
+        py_set = set(zip(pf.tolist(), pt.tolist(), strict=True))
+        ml_set = set(zip(ml_pf.tolist(), ml_pt.tolist(), strict=True))
         inter = len(py_set & ml_set)
         union = len(py_set | ml_set)
 
@@ -336,7 +344,6 @@ def tier_c(rep: Report, params: Params, db_path: Path, seed: int = 20260829,
     n_trials = n_trials or ml_trials
 
     conn = db.connect(db_path)
-    tracks = db.get_tracks(conn)
 
     # Pre-load and resample once; the MATLAB script did the same.
     files = sorted(AUDIO_DIR.glob("*.wav"))
@@ -373,8 +380,8 @@ def tier_c(rep: Report, params: Params, db_path: Path, seed: int = 20260829,
             acc[si, li] = 100.0 * correct / n_trials
             score[si, li] = total_score / n_trials
         print(f"    SNR {snr:+3d} dB : "
-              + "  ".join(f"{int(lens[l])}s={acc[si,l]:5.1f}%"
-                          for l in range(len(lens))))
+              + "  ".join(f"{int(lens[li])}s={acc[si, li]:5.1f}%"
+                          for li in range(len(lens))))
     elapsed = time.time() - t0
     conn.close()
 

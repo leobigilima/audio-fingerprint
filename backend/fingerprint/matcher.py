@@ -22,16 +22,15 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 
 from . import database as db
-from .params import DEFAULT, Params
+from .audio_io import resample_to, to_mono
 from .hashes import generate_fingerprints
+from .params import DEFAULT, Params
 from .peaks import find_peaks_constellation
 from .spectrogram import compute_spectrogram
-from .audio_io import to_mono, resample_to
 
 
 @dataclass
@@ -49,12 +48,12 @@ class TrackScore:
 class MatchResult:
     matched: bool
     query_hashes: int
-    best: Optional[TrackScore] = None
+    best: TrackScore | None = None
     ranked: list[TrackScore] = field(default_factory=list)
     threshold: int = 0
 
     @property
-    def margin(self) -> Optional[float]:
+    def margin(self) -> float | None:
         """
         Ratio of the best score to the runner-up.
 
@@ -98,7 +97,7 @@ def score_alignments(
     track_ids, delta = track_ids[order], delta[order]
     bounds = np.flatnonzero(np.diff(track_ids)) + 1
     for grp_d, grp_t in zip(
-        np.split(delta, bounds), np.split(track_ids, bounds)
+        np.split(delta, bounds), np.split(track_ids, bounds), strict=True
     ):
         if grp_d.size == 0:
             continue

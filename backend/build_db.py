@@ -30,8 +30,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fingerprint import (  # noqa: E402
-    DEFAULT, compute_spectrogram, find_peaks_constellation,
-    generate_fingerprints, load_audio, database as db,
+    DEFAULT,
+    compute_spectrogram,
+    find_peaks_constellation,
+    generate_fingerprints,
+    load_audio,
+)
+from fingerprint import (
+    database as db,
 )
 
 AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".aiff", ".aif"}
@@ -76,7 +82,7 @@ def build(audio_dir: Path, db_path: Path, corpus: str, params=DEFAULT,
     db.check_params_signature(conn, params)
     manifest = load_manifest(audio_dir)
 
-    print(f"=== Building fingerprint database ===")
+    print("=== Building fingerprint database ===")
     print(f"  source : {audio_dir}  ({len(files)} files)")
     print(f"  target : {db_path}  [corpus={corpus}]\n")
 

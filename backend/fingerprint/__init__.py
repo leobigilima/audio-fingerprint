@@ -10,11 +10,11 @@ Pipeline:
           -> generate_fingerprints -> database build / search
 """
 
-from .params import DEFAULT, DEPLOY, Params
-from .spectrogram import compute_spectrogram, hann_periodic
-from .peaks import find_peaks_constellation
+from .audio_io import load_audio, probe, resample_to, to_mono
 from .hashes import generate_fingerprints, unpack_hash
-from .audio_io import load_audio, to_mono, resample_to, probe
+from .params import DEFAULT, DEPLOY, Params
+from .peaks import find_peaks_constellation
+from .spectrogram import compute_spectrogram, hann_periodic
 
 __all__ = [
     "DEFAULT",
@@ -41,7 +41,8 @@ def fingerprint_audio(audio, fs, params=DEFAULT):
     so the two can never drift apart -- which is the property the whole
     algorithm depends on.
     """
-    from .audio_io import resample_to as _resample, to_mono as _mono
+    from .audio_io import resample_to as _resample
+    from .audio_io import to_mono as _mono
 
     audio = _mono(audio)
     if fs != params.target_fs:
@@ -52,6 +53,6 @@ def fingerprint_audio(audio, fs, params=DEFAULT):
 
 
 from . import database  # noqa: E402
-from .matcher import identify, MatchResult, TrackScore  # noqa: E402
+from .matcher import MatchResult, TrackScore, identify  # noqa: E402
 
 __all__ += ["database", "identify", "MatchResult", "TrackScore"]

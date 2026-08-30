@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 is the floor the code targets; 3.13 is what it was developed on.
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # The whole suite runs on synthesised signals. Neither audio corpus is in
+      # the repository -- both are git-ignored by design -- so CI must never
+      # need them. A test that reached for data/ would fail here, which is the
+      # intended tripwire.
+      - name: Run tests
+        run: pytest
+
+      - name: Verify no audio is tracked in git
+        run: |
+          set -e
+          found=$(git ls-files \
+            | grep -Ei '\.(wav|mp3|flac|m4a|ogg|opus|aac|aiff|aif)$' || true)
+          if [ -n "$found" ]; then
+            echo "::error::Audio files are tracked in git:"
+            echo "$found"
+            exit 1
+          fi
+          echo "OK: no audio tracked."
+
+      - name: Verify the MATLAB reference is unmodified
+        run: |
+          cd matlab_reference
+          sha256sum -c ../validation/matlab_reference_SHA256SUMS.txt
+
+      - name: Verify the reference parameters have not drifted
+        # The parity report in validation/ is only meaningful while these
+        # values match what the MATLAB system was tuned to. Changing them is
+        # allowed -- but it must be a deliberate act that also updates the
+        # report, not something that slips through in an unrelated commit.
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "backend")
+          from fingerprint import DEFAULT, DEPLOY
+          expected = dict(
+              target_fs=8000, window_size=1024, overlap_ratio=0.5,
+              freq_range=(300, 3000), peak_neighborhood=(15, 15),
+              peak_threshold_dB=8.0, max_peaks_per_frame=5,
+              target_zone_t=(1, 100), target_zone_f=(-80, 80), fan_out=10,
+              freq_bits=10, dt_bits=10, match_threshold=5,
+          )
+          bad = {k: (getattr(DEFAULT, k), v) for k, v in expected.items()
+                 if getattr(DEFAULT, k) != v}
+          if bad:
+              print("Reference parameters drifted:", bad)
+              sys.exit(1)
+          assert DEPLOY.match_threshold == 8, "deployment threshold changed"
+          print("OK: reference params match the MATLAB-tuned values.")
+          PY
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check backend validation

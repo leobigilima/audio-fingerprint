@@ -33,8 +33,6 @@ only as sets.
 
 from __future__ import annotations
 
-from typing import Tuple
-
 import numpy as np
 
 from .params import Params
@@ -42,7 +40,7 @@ from .params import Params
 
 def generate_fingerprints(
     peaks_freq: np.ndarray, peaks_time: np.ndarray, params: Params
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """
     Build 30-bit hashes from a constellation map.
 
@@ -133,7 +131,7 @@ def generate_fingerprints(
     return out_hashes[:n_out], out_times[:n_out]
 
 
-def unpack_hash(h: int, params: Params) -> Tuple[int, int, int]:
+def unpack_hash(h: int, params: Params) -> tuple[int, int, int]:
     """Inverse of the packing, for debugging and for the visualisation code."""
     dt_mask = (1 << params.dt_bits) - 1
     freq_mask = (1 << params.freq_bits) - 1

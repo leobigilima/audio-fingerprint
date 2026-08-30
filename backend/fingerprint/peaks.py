@@ -34,8 +34,6 @@ space and every hash-level comparison against the MATLAB database would fail.
 
 from __future__ import annotations
 
-from typing import Tuple
-
 import numpy as np
 from scipy import ndimage
 
@@ -76,7 +74,7 @@ def _truncated_local_mean(S: np.ndarray, hood_f: int, hood_t: int) -> np.ndarray
 
 def find_peaks_constellation(
     S: np.ndarray, params: Params
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """
     Extract the constellation map from a dB spectrogram.
 

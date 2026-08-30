@@ -1,0 +1,17 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+  "E501",   # long lines: several are URLs and reference-doc citations
+  "B008",   # FastAPI's Depends()/File() in defaults is the framework idiom
+]
+
+[lint.per-file-ignores]
+# Entry-point scripts must extend sys.path before importing project packages.
+"backend/build_db.py" = ["E402"]
+"backend/api/app.py" = ["E402"]
+"backend/ingest/fetch.py" = ["E402"]
+"validation/*.py" = ["E402"]
+"backend/tests/*.py" = ["E402"]

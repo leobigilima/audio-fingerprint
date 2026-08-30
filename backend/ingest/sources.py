@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import os
 import urllib.parse
+from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Iterator, Optional
 
 import httpx
 
@@ -60,12 +60,12 @@ class TrackCandidate:
     title: str
     artist: str
     download_url: str
-    landing_url: Optional[str] = None
-    license_url: Optional[str] = None
-    license_code: Optional[str] = None
-    license_name: Optional[str] = None
-    duration_s: Optional[float] = None
-    filetype: Optional[str] = None
+    landing_url: str | None = None
+    license_url: str | None = None
+    license_code: str | None = None
+    license_name: str | None = None
+    duration_s: float | None = None
+    filetype: str | None = None
     # Extra headers this source needs on the AUDIO download (not the search).
     # ccMixter uses hotlink protection and serves 403 without a Referer from
     # its own domain; see the adapter.
@@ -108,7 +108,7 @@ CCMIXTER_PAGE = 20
 
 
 def ccmixter(limit: int = 50, offset: int = 0,
-             tags: Optional[str] = None) -> Iterator[TrackCandidate]:
+             tags: str | None = None) -> Iterator[TrackCandidate]:
     """
     ccMixter's query API. No key required.
 
@@ -141,7 +141,7 @@ def ccmixter(limit: int = 50, offset: int = 0,
 
 
 def _ccmixter_fetch_page(offset: int, page: int,
-                         tags: Optional[str]) -> Optional[list]:
+                         tags: str | None) -> list | None:
     """
     Fetch one page, halving the page size on a header overflow.
 
@@ -225,7 +225,7 @@ def _ccmixter_page(data: list) -> Iterator[TrackCandidate]:
 # ---------------------------------------------------------------------------
 
 def openverse(query: str, page_size: int = 50, page: int = 1,
-              license_filter: Optional[str] = None) -> Iterator[TrackCandidate]:
+              license_filter: str | None = None) -> Iterator[TrackCandidate]:
     """
     Openverse audio search. No key required for modest rates.
 
@@ -300,7 +300,7 @@ def _openverse_page(results: list) -> Iterator[TrackCandidate]:
 # ---------------------------------------------------------------------------
 
 def jamendo(limit: int = 50, offset: int = 0,
-            tags: Optional[str] = None) -> Iterator[TrackCandidate]:
+            tags: str | None = None) -> Iterator[TrackCandidate]:
     """
     Jamendo's API. Requires a client ID in ``JAMENDO_CLIENT_ID``.
 
@@ -355,7 +355,7 @@ SOURCES = {"ccmixter": ccmixter, "openverse": openverse, "jamendo": jamendo}
 
 
 def download(url: str, dest, max_bytes: int = 60 * 1024 * 1024,
-             headers: Optional[dict] = None) -> int:
+             headers: dict | None = None) -> int:
     """
     Stream a file to disk with a hard size cap.
 

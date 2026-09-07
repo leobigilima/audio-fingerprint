@@ -1,118 +1,135 @@
-/* Deliberately dependency-free: no framework, no build step. The whole
-   frontend is three files that a browser can open directly. */
+/*
+ * Page-specific styling on top of the Helsinki Design System (hds-core,
+ * vendored in vendor/hds-core/ — see vendor/hds-core/README.md for
+ * provenance and license).
+ *
+ * Everything a plain HDS component covers (buttons, cards, tables, tags,
+ * links, the koros divider) is left to hds-core's own CSS, loaded before this
+ * file. What's here is only what HDS's CSS-only core doesn't ship: the tab
+ * strip (HDS tabs are a React component, not part of hds-core), the
+ * recording meter, the stat tiles, and layout for content hds-core has no
+ * opinion about. Everything below reads its colors and spacing from HDS's
+ * own custom properties rather than inventing a parallel palette, so a
+ * change to the vendored tokens propagates here too.
+ *
+ * No dark-mode variant: HDS does not define one, and improvising a dark
+ * palette against tokens designed for a light one would stop being "the
+ * Helsinki Design System" and start being a look-alike.
+ */
 
-:root {
-  --bg: #0e1116;
-  --panel: #161b22;
-  --panel-2: #1c232c;
-  --line: #2a323d;
-  --text: #e6edf3;
-  --muted: #8b949e;
-  --accent: #58a6ff;
-  --good: #3fb950;
-  --warn: #d29922;
-  --bad: #f85149;
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-}
+/* HDS does not define a monospace token; declared once here for the hash,
+   score and timestamp figures that want tabular digits. */
+:root { --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: var(--color-white);
+  color: var(--color-black-90);
+  font-family: var(--font-default);
+  font-size: var(--fontsize-body-m);
+  line-height: var(--lineheight-l);
 }
 
-.wrap { max-width: 940px; margin: 0 auto; padding: 0 20px 80px; }
+.wrap { max-width: var(--container-width-xl); margin: 0 auto; padding: 0 var(--spacing-layout-2-xs) var(--spacing-layout-xl); }
 
-header { border-bottom: 1px solid var(--line); margin-bottom: 28px; }
-header .wrap { padding-top: 34px; padding-bottom: 0; }
-h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.3px; }
-h1 span { color: var(--muted); font-weight: 400; }
-.sub { color: var(--muted); margin: 0 0 22px; font-size: 15px; }
-
-nav { display: flex; gap: 4px; flex-wrap: wrap; }
-nav button {
-  background: none; border: none; border-bottom: 2px solid transparent;
-  color: var(--muted); padding: 10px 14px; font-size: 15px; cursor: pointer;
-  font-family: inherit;
+header { background: var(--color-black-90); color: var(--color-white); }
+header .wrap { padding-top: var(--spacing-l); padding-bottom: var(--spacing-l); }
+h1 {
+  font-size: var(--fontsize-heading-l); font-weight: 500; margin: 0 0 var(--spacing-2-xs);
+  letter-spacing: -0.3px; color: var(--color-white);
 }
-nav button:hover { color: var(--text); }
-nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+h1 span { color: var(--color-black-20); font-weight: 400; }
+.sub { color: var(--color-black-10); margin: 0 0 var(--spacing-m); font-size: var(--fontsize-body-l); max-width: 62ch; }
+
+/* The koros is HDS's signature wave motif — the pattern tile and path are
+   copied from Koros.tsx in the HDS react source (MIT), reproduced here as
+   inline SVG since hds-core ships only the wrapper class, not markup. */
+.koros-divider { display: block; background: var(--color-black-90); }
+.koros-divider svg { display: block; }
+
+nav[role="tablist"] {
+  display: flex; gap: var(--spacing-xs); flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-black-20);
+}
+nav[role="tablist"] button {
+  background: none; border: none; border-bottom: 3px solid transparent;
+  color: var(--color-black-60); padding: var(--spacing-s) var(--spacing-2-xs);
+  font-size: var(--fontsize-body-m); font-family: inherit; cursor: pointer;
+  margin-bottom: -1px;
+}
+nav[role="tablist"] button:hover { color: var(--color-black-90); }
+nav[role="tablist"] button[aria-selected="true"] {
+  color: var(--color-black-90); font-weight: 500; border-bottom-color: var(--color-bus);
+}
 
 .panel {
-  background: var(--panel); border: 1px solid var(--line);
-  border-radius: 10px; padding: 24px; margin-bottom: 20px;
+  background: var(--color-white); border: 2px solid var(--color-black-90);
+  padding: var(--spacing-l); margin: var(--spacing-l) 0;
 }
-h2 { font-size: 19px; margin: 0 0 14px; }
-h3 { font-size: 16px; margin: 26px 0 10px; color: var(--text); }
-p { margin: 0 0 14px; }
-.muted { color: var(--muted); }
-.small { font-size: 14px; }
+h2 { font-size: var(--fontsize-heading-s); font-weight: 500; margin: 0 0 var(--spacing-s); }
+h3 { font-size: var(--fontsize-heading-xxs); font-weight: 500; margin: var(--spacing-l) 0 var(--spacing-2-xs); }
+p { margin: 0 0 var(--spacing-s); }
+.muted { color: var(--color-black-60); }
+.small { font-size: var(--fontsize-body-s); }
 
 /* --- identify --- */
-.mic-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-button.primary {
-  background: var(--accent); color: #06131f; border: none; border-radius: 8px;
-  padding: 13px 22px; font-size: 16px; font-weight: 600; cursor: pointer;
-  font-family: inherit;
-}
-button.primary:disabled { opacity: .5; cursor: default; }
-button.ghost {
-  background: none; color: var(--text); border: 1px solid var(--line);
-  border-radius: 8px; padding: 12px 16px; cursor: pointer; font-family: inherit;
-  font-size: 15px;
-}
-select, input[type=file] { font-family: inherit; font-size: 15px; }
+.mic-row { display: flex; align-items: center; gap: var(--spacing-m); flex-wrap: wrap; }
+
 select {
-  background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 9px 10px;
+  font-family: inherit; font-size: var(--fontsize-body-m);
+  background: var(--color-white); color: var(--color-black-90);
+  border: 2px solid var(--color-black-90); padding: var(--spacing-2-xs) var(--spacing-xs);
+  height: 56px;
 }
 
-.meter { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin: 18px 0 0; }
-.meter > div { height: 100%; width: 0; background: var(--accent); transition: width .1s linear; }
+.meter { height: 6px; background: var(--color-black-10); overflow: hidden; margin: var(--spacing-m) 0 0; }
+.meter > div { height: 100%; width: 0; background: var(--color-bus); transition: width .1s linear; }
 
-.status { margin-top: 14px; min-height: 22px; color: var(--muted); font-size: 15px; }
-.status.err { color: var(--bad); }
+.status { margin-top: var(--spacing-s); min-height: 22px; color: var(--color-black-60); font-size: var(--fontsize-body-m); }
+.status.err { color: var(--color-error); font-weight: 500; }
 
-.result { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+.result { margin-top: var(--spacing-l); padding-top: var(--spacing-l); border-top: 1px solid var(--color-black-20); }
 .result.hidden { display: none; }
-.title-line { font-size: 22px; font-weight: 600; margin-bottom: 2px; }
-.artist-line { color: var(--muted); margin-bottom: 16px; }
-.nomatch { font-size: 20px; color: var(--warn); margin-bottom: 8px; }
+.title-line { font-size: var(--fontsize-heading-m); font-weight: 500; margin-bottom: 2px; }
+.artist-line { color: var(--color-black-60); margin-bottom: var(--spacing-m); }
+.nomatch { font-size: var(--fontsize-heading-xxs); font-weight: 500; color: var(--color-black-90); margin-bottom: var(--spacing-2-xs); }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 18px 0; }
-.stat { background: var(--panel-2); border-radius: 8px; padding: 12px 14px; }
-.stat .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
-.stat .v { font-size: 20px; font-family: var(--mono); margin-top: 3px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--spacing-2-xs); margin: var(--spacing-m) 0; }
+.stat { background: var(--color-silver-light); padding: var(--spacing-xs) var(--spacing-s); }
+.stat .k { color: var(--color-black-60); font-size: var(--fontsize-body-s); text-transform: uppercase; letter-spacing: .5px; }
+.stat .v { font-size: var(--fontsize-heading-xxs); font-family: var(--mono); margin-top: 3px; }
 
 .attrib {
-  background: var(--panel-2); border-left: 3px solid var(--accent);
-  padding: 12px 14px; border-radius: 0 6px 6px 0; font-size: 14px;
-  margin: 16px 0; color: var(--muted); line-height: 1.5;
+  background: var(--color-silver-light); border-left: 4px solid var(--color-bus);
+  padding: var(--spacing-xs) var(--spacing-s); font-size: var(--fontsize-body-s);
+  margin: var(--spacing-m) 0; color: var(--color-black-70); line-height: var(--lineheight-l);
 }
-.attrib a { color: var(--accent); }
 
-a { color: var(--accent); }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-th { color: var(--muted); font-weight: 500; font-size: 13px; }
-td.num, th.num { text-align: right; font-family: var(--mono); }
+figure { margin: var(--spacing-l) 0; }
+figure img { width: 100%; border: 2px solid var(--color-black-90); }
+figcaption { color: var(--color-black-60); font-size: var(--fontsize-body-s); margin-top: var(--spacing-2-xs); }
 
-figure { margin: 20px 0; }
-figure img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
-figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+code { font-family: var(--mono); font-size: 0.85em; background: var(--color-silver-light); padding: 1px 5px; }
+pre { background: var(--color-black-90); color: var(--color-white); padding: var(--spacing-s); overflow-x: auto; font-size: var(--fontsize-body-s); }
+pre code { background: none; padding: 0; color: inherit; }
 
-code { font-family: var(--mono); font-size: 13px; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
-pre { background: var(--panel-2); padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
-pre code { background: none; padding: 0; }
+.callout {
+  border-left: 4px solid var(--color-summer-dark); background: var(--color-summer-light);
+  padding: var(--spacing-s) var(--spacing-m); margin: var(--spacing-m) 0;
+}
+.callout.good { border-left-color: var(--color-tram); background: var(--color-tram-light); }
 
-.callout { border-left: 3px solid var(--warn); background: var(--panel-2); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 18px 0; }
-.callout.good { border-left-color: var(--good); }
-
-.pipeline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0; font-size: 14px; }
-.pipeline .step { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
-.pipeline .arrow { color: var(--muted); }
+.pipeline { display: flex; flex-wrap: wrap; gap: var(--spacing-2-xs); align-items: center; margin: var(--spacing-m) 0; font-size: var(--fontsize-body-s); }
+.pipeline .step { background: var(--color-silver-light); border: 1px solid var(--color-black-20); padding: var(--spacing-3-xs) var(--spacing-xs); }
+.pipeline .arrow { color: var(--color-black-40); }
 
 .scroll { overflow-x: auto; }
+
+/* hds-table has no per-column alignment variant, only table-wide; this is the
+   one addition needed for the mixed numeric/text columns used here. */
+td.num, th.num { text-align: right; font-family: var(--mono); }
+
+footer { padding-top: 0; padding-bottom: var(--spacing-l); border-top: 1px solid var(--color-black-20); margin-top: var(--spacing-l); }
+footer p { margin-top: var(--spacing-m); }

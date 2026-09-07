@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Fingerprinting — MATLAB to the browser</title>
+<!-- Helsinki Design System (hds-core, MIT), vendored — see vendor/hds-core/README.md -->
+<link rel="stylesheet" href="vendor/hds-core/fonts.css">
+<link rel="stylesheet" href="vendor/hds-core/base.css">
+<link rel="stylesheet" href="vendor/hds-core/components.css">
+<link rel="stylesheet" href="vendor/hds-core/icons.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,6 +30,20 @@
   </div>
 </header>
 
+<!-- HDS's signature "koros" wave — reproduced from the HDS react source
+     (Koros.tsx, "basic" type, MIT license); hds-core ships only the wrapper
+     CSS class, not markup, so this pattern tile is inlined directly. -->
+<div class="koros-divider" aria-hidden="true">
+  <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="85" preserveAspectRatio="none" role="presentation">
+    <defs>
+      <pattern id="koros-basic" x="0" y="0" width="96" height="85" patternUnits="userSpaceOnUse">
+        <path transform="scale(3)" d="m0 5v80h32v-80c-8 0-8-5-16-5s-8 5-16 5z" fill="#ffffff" />
+      </pattern>
+    </defs>
+    <rect fill="url(#koros-basic)" width="100%" height="85" style="shape-rendering:crispEdges" />
+  </svg>
+</div>
+
 <div class="wrap">
 
 <!-- ================= IDENTIFY ================= -->
@@ -38,13 +57,13 @@
     </p>
 
     <div class="mic-row">
-      <button id="record" class="primary">Record</button>
+      <button id="record" class="hds-button hds-button--primary hds-icon--microphone hds-icon-start--microphone">Record</button>
       <select id="duration">
         <option value="5">5 seconds</option>
         <option value="10" selected>10 seconds</option>
         <option value="15">15 seconds</option>
       </select>
-      <button id="pick" class="ghost">Upload a clip instead</button>
+      <button id="pick" class="hds-button hds-button--secondary hds-icon--upload-cloud hds-icon-start--upload-cloud">Upload a clip instead</button>
       <input id="file" type="file" accept="audio/*" hidden>
     </div>
 
@@ -179,10 +198,10 @@
       configured value.
     </p>
 
-    <div class="scroll">
-    <table>
-      <thead><tr><th>Parameter</th><th class="num">Before</th><th class="num">After</th><th>Effect</th></tr></thead>
-      <tbody>
+    <div class="scroll hds-table-container">
+    <table class="hds-table hds-table--light">
+      <thead><tr class="hds-table__header-row"><th>Parameter</th><th class="num">Before</th><th class="num">After</th><th>Effect</th></tr></thead>
+      <tbody class="hds-table__content">
         <tr><td><code>target_zone_t</code></td><td class="num">[2, 50]</td><td class="num">[1, 100]</td><td>Twice the time span to find targets in</td></tr>
         <tr><td><code>target_zone_f</code></td><td class="num">narrower</td><td class="num">[−80, 80]</td><td>Wider frequency band accepted</td></tr>
         <tr><td><code>peak_neighborhood</code></td><td class="num">[20, 20]</td><td class="num">[15, 15]</td><td>Smaller suppression region → more peaks</td></tr>
@@ -283,6 +302,15 @@
 </section>
 
 </div>
+
+<footer class="wrap small muted">
+  <p>
+    Styled with the <a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="https://hds.hel.fi" target="_blank" rel="noopener">Helsinki Design System</a>
+    (<code>hds-core</code>, MIT licensed). This is an independent portfolio
+    project — not affiliated with, endorsed by, or produced by the City of
+    Helsinki.
+  </p>
+</footer>
 
 <script type="module" src="app.js"></script>
 </body>

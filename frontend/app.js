@@ -136,7 +136,10 @@ function renderResult(d) {
 
   if (!d.matched) {
     resultEl.innerHTML = `
-      <div class="nomatch">No match</div>
+      <div class="nomatch">
+        <span class="hds-icon hds-icon--cross-circle-fill hds-icon--size-xs" style="color:var(--color-error);vertical-align:-4px;margin-right:6px" aria-hidden="true"></span>
+        No match
+      </div>
       <p class="muted small">
         Nothing scored above the threshold of ${d.threshold}.
         ${d.query_hashes < 50
@@ -146,15 +149,20 @@ function renderResult(d) {
       ${stats()}
       ${d.runners_up?.length ? `
         <p class="small muted">Closest, still below threshold:</p>
-        <table><thead><tr><th>Track</th><th class="num">Score</th></tr></thead><tbody>
+        <div class="hds-table-container"><table class="hds-table hds-table--light">
+        <thead><tr class="hds-table__header-row"><th>Track</th><th class="num">Score</th></tr></thead>
+        <tbody class="hds-table__content">
         ${d.runners_up.map((r) => `<tr><td>${esc(r.title)} — <span class="muted">${esc(r.artist)}</span></td><td class="num">${r.score}</td></tr>`).join('')}
-        </tbody></table>` : ''}`;
+        </tbody></table></div>` : ''}`;
     return;
   }
 
   const a = d.attribution || {};
   resultEl.innerHTML = `
-    <div class="title-line">${esc(d.title)}</div>
+    <div class="title-line">
+      <span class="hds-icon hds-icon--check-circle-fill hds-icon--size-xs" style="color:var(--color-success);vertical-align:-3px;margin-right:6px" aria-hidden="true"></span>
+      ${esc(d.title)}
+    </div>
     <div class="artist-line">${esc(d.artist)}</div>
     ${stats([
       ['Match at', `${fmtTime(d.offset_s)}`],
@@ -162,10 +170,10 @@ function renderResult(d) {
       ['Confidence', `${Math.round(d.confidence * 100)}%`],
     ])}
     ${a.attribution ? `<div class="attrib">${esc(a.attribution)}${
-      a.license_url ? ` <a href="${esc(a.license_url)}" target="_blank" rel="noopener">licence</a>` : ''}</div>` : ''}
+      a.license_url ? ` <a class="hds-link hds-link--small" href="${esc(a.license_url)}" target="_blank" rel="noopener">licence</a>` : ''}</div>` : ''}
     <p class="small">
-      ${a.source_url ? `<a href="${esc(a.source_url)}" target="_blank" rel="noopener">Original source</a> · ` : ''}
-      ${d.search_url ? `<a href="${esc(d.search_url)}" target="_blank" rel="noopener">Search the web for this track</a>` : ''}
+      ${a.source_url ? `<a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="${esc(a.source_url)}" target="_blank" rel="noopener">Original source</a> · ` : ''}
+      ${d.search_url ? `<a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="${esc(d.search_url)}" target="_blank" rel="noopener">Search the web for this track</a>` : ''}
     </p>
     <p class="small muted">
       Matched ${fmtTime(d.offset_s)} into the track. This app returns metadata
@@ -184,18 +192,20 @@ async function loadCatalogue() {
     catalogueLoaded = true;
     el.innerHTML = `
       <p class="small muted">${tracks.length} tracks · all Creative Commons Attribution</p>
-      <table>
-        <thead><tr><th>Title</th><th>Artist</th><th class="num">Length</th><th>Licence</th><th class="num">Hashes</th></tr></thead>
-        <tbody>${tracks.map((t) => `
+      <div class="hds-table-container">
+      <table class="hds-table hds-table--light">
+        <thead><tr class="hds-table__header-row"><th>Title</th><th>Artist</th><th class="num">Length</th><th>Licence</th><th class="num">Hashes</th></tr></thead>
+        <tbody class="hds-table__content">${tracks.map((t) => `
           <tr>
-            <td>${t.source_url ? `<a href="${esc(t.source_url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
+            <td>${t.source_url ? `<a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="${esc(t.source_url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
             <td class="muted">${esc(t.artist)}</td>
             <td class="num">${fmtTime(t.duration_s)}</td>
-            <td class="small">${t.license_url ? `<a href="${esc(t.license_url)}" target="_blank" rel="noopener">${esc(t.license || '')}</a>` : esc(t.license || '—')}</td>
+            <td class="small">${t.license_url ? `<a class="hds-link hds-link--small" href="${esc(t.license_url)}" target="_blank" rel="noopener">${esc(t.license || '')}</a>` : esc(t.license || '—')}</td>
             <td class="num">${(t.n_hashes || 0).toLocaleString()}</td>
           </tr>`).join('')}
         </tbody>
-      </table>`;
+      </table>
+      </div>`;
   } catch {
     el.innerHTML = `<p class="muted">Could not reach the API at ${esc(API)}.</p>`;
   }

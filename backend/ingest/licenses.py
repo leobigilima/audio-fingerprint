@@ -12,12 +12,13 @@ prevent.
 
 POLICY
 ------
-Auto-accept ONLY what is unambiguously public-domain or attribution-only:
+Auto-accept public-domain and attribution-only licences, plus CC BY-NC by
+owner decision (2026-11-25, see below):
 
-    CC0-1.0, Public Domain Mark, CC-BY (any version)
+    CC0-1.0, Public Domain Mark, CC-BY, CC-BY-NC (any version)
 
-Everything else -- NonCommercial, NoDerivatives, ShareAlike, the ccMixter
-sampling licences, anything unrecognised, and anything where the source did not
+Everything else -- NoDerivatives, ShareAlike, NC combined with SA or ND, the
+ccMixter sampling licences, anything unrecognised, and anything where the source did not
 state a licence at all -- is QUARANTINED for manual review. It is written to
 the quarantine file with the reason, and it is not downloaded, not fingerprinted
 and not added to the database.
@@ -36,6 +37,15 @@ reason is worth stating rather than burying:
     NC is fine for this use case, moving a track from quarantine to the corpus
     is a one-line policy change -- an informed decision instead of a silent
     default.
+
+    That decision has been made once, for plain CC BY-NC: this is a
+    non-commercial portfolio demo that never redistributes audio, and BY-NC
+    asks nothing beyond attribution for non-commercial use, which /identify
+    already displays. NC-SA and NC-ND stay in review -- they add the
+    ShareAlike / NoDerivatives questions on top, which were not part of that
+    call. If this project ever becomes commercial, BY-NC tracks must come out:
+    they are recorded with their licence in the manifest, so that is a filter,
+    not an archaeology project.
 
 Nothing here is legal advice, and the licence facts below are the licences'
 own published terms, not an interpretation of them.
@@ -107,9 +117,10 @@ _LICENSES: dict[str, License] = {
         "CC-BY-NC", "Creative Commons Attribution-NonCommercial",
         "https://creativecommons.org/licenses/by-nc/4.0/",
         requires_attribution=True, allows_commercial=False,
-        allows_derivatives=True, share_alike=False, policy=Policy.REVIEW,
-        note="NonCommercial. A portfolio demo is plausibly non-commercial, but "
-             "that is the owner's call, not this script's.",
+        allows_derivatives=True, share_alike=False, policy=Policy.AUTO_ACCEPT,
+        note="NonCommercial. Accepted by owner decision for this "
+             "non-commercial demo -- see the module docstring. Must be removed "
+             "if the project is ever used commercially.",
     ),
     "by-nd": License(
         "CC-BY-ND", "Creative Commons Attribution-NoDerivatives",

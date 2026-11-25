@@ -229,8 +229,9 @@ def openverse(query: str, page_size: int = 50, page: int = 1,
     """
     Openverse audio search. No key required for modest rates.
 
-    Openverse aggregates Jamendo, Free Music Archive, Wikimedia Commons and
-    others behind one schema, and returns a separate ``license`` code and
+    Openverse aggregates Jamendo, Wikimedia Commons and Freesound behind one
+    schema (as of 2026-11 its /v1/audio/stats/ lists only those three -- Free
+    Music Archive is no longer among them), and returns a separate ``license`` code and
     ``license_version`` -- which is why ``licenses.identify`` accepts a code as
     well as a URL.
 
@@ -352,6 +353,43 @@ def jamendo(limit: int = 50, offset: int = 0,
 
 
 SOURCES = {"ccmixter": ccmixter, "openverse": openverse, "jamendo": jamendo}
+
+
+# ---------------------------------------------------------------------------
+# Lookup by ID -- for re-queuing quarantined tracks after a policy change
+# ---------------------------------------------------------------------------
+
+def lookup(source: str, source_ids: list[str]) -> Iterator[TrackCandidate]:
+    """
+    Fresh candidates for tracks already seen, fetched by their source IDs.
+
+    The quarantine deliberately stores no download URL -- nothing in it was
+    ever meant to be fetched -- so after a policy change the track has to be
+    looked up again. That is also the right behaviour on its own terms: the
+    licence is re-read from the source as it is NOW, not trusted from what was
+    recorded months ago, in case the artist has since changed it.
+    """
+    if source == "ccmixter":
+        for i in range(0, len(source_ids), CCMIXTER_PAGE):
+            chunk = source_ids[i:i + CCMIXTER_PAGE]
+            params = {"f": "json", "ids": ",".join(chunk)}
+            try:
+                data = _get_json("https://ccmixter.org/api/query?"
+                                 + urllib.parse.urlencode(params))
+            except httpx.HTTPError:
+                continue
+            if isinstance(data, list):
+                yield from _ccmixter_page(data)
+    elif source == "openverse":
+        for sid in source_ids:
+            try:
+                r = _get_json(f"https://api.openverse.org/v1/audio/{sid}/")
+            except httpx.HTTPError:
+                continue
+            if isinstance(r, dict):
+                yield from _openverse_page([r])
+    else:
+        raise ValueError(f"No ID lookup for source {source!r}")
 
 
 def download(url: str, dest, max_bytes: int = 60 * 1024 * 1024,

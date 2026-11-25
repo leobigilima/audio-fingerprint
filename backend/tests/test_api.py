@@ -127,7 +127,7 @@ def test_identify_uses_the_deployed_threshold(client):
     c, audio, _h = client
     _tid, x = next(iter(audio.items()))
     r = c.post("/identify", files={"file": ("q.wav", wav_bytes(x[:80000]), "audio/wav")})
-    assert r.json()["threshold"] == 8, "API must run DEPLOY, not the reference 5"
+    assert r.json()["threshold"] == 9, "API must run DEPLOY, not the reference 5"
 
 
 def test_unknown_audio_reports_no_match(client):

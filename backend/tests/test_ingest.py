@@ -28,7 +28,7 @@ from tests.conftest import chirpy_music
     ("https://creativecommons.org/publicdomain/zero/1.0/", "CC0-1.0", Policy.AUTO_ACCEPT),
     ("https://creativecommons.org/publicdomain/mark/1.0/", "PDM-1.0", Policy.AUTO_ACCEPT),
     ("https://creativecommons.org/licenses/by-sa/4.0/", "CC-BY-SA", Policy.REVIEW),
-    ("https://creativecommons.org/licenses/by-nc/4.0/", "CC-BY-NC", Policy.REVIEW),
+    ("https://creativecommons.org/licenses/by-nc/4.0/", "CC-BY-NC", Policy.AUTO_ACCEPT),
     ("https://creativecommons.org/licenses/by-nd/4.0/", "CC-BY-ND", Policy.REVIEW),
     ("https://creativecommons.org/licenses/by-nc-sa/3.0/", "CC-BY-NC-SA", Policy.REVIEW),
     ("https://creativecommons.org/licenses/by-nc-nd/4.0/", "CC-BY-NC-ND", Policy.REVIEW),
@@ -39,16 +39,19 @@ def test_licence_urls_resolve(url, expect_id, expect_policy):
     assert lic.policy is expect_policy
 
 
-def test_only_attribution_only_and_public_domain_auto_accept():
+def test_only_attribution_terms_auto_accept():
     """
-    The policy in one assertion: anything NonCommercial, NoDerivatives or
-    ShareAlike must go to review, never straight into the corpus.
+    The policy in one assertion: NoDerivatives and ShareAlike must go to
+    review, never straight into the corpus. Plain NonCommercial is the one
+    owner-approved exception -- not NC combined with SA or ND.
     """
-    for url in ["by-nc", "by-nd", "by-sa", "by-nc-sa", "by-nc-nd"]:
+    for url in ["by-nd", "by-sa", "by-nc-sa", "by-nc-nd"]:
         lic, _v = identify(f"https://creativecommons.org/licenses/{url}/4.0/")
         assert lic.policy is Policy.REVIEW, url
-        assert not (lic.allows_commercial and lic.allows_derivatives
-                    and not lic.share_alike), url
+        assert not lic.allows_derivatives or lic.share_alike, url
+    nc, _v = identify("https://creativecommons.org/licenses/by-nc/4.0/")
+    assert nc.policy is Policy.AUTO_ACCEPT
+    assert nc.allows_derivatives and not nc.share_alike
 
 
 def test_unrecognised_licence_is_never_auto_accepted():
@@ -84,9 +87,9 @@ def test_licence_name_fallback_parses_modifiers():
 
 def test_url_beats_a_contradictory_name():
     """The canonical URL is machine-readable; the display name is not."""
-    lic, _v = identify(license_url="https://creativecommons.org/licenses/by-nc/4.0/",
+    lic, _v = identify(license_url="https://creativecommons.org/licenses/by-nd/4.0/",
                        license_name="Attribution")
-    assert lic.id == "CC-BY-NC" and lic.policy is Policy.REVIEW
+    assert lic.id == "CC-BY-ND" and lic.policy is Policy.REVIEW
 
 
 def test_attribution_text_is_tasl():
@@ -140,6 +143,15 @@ def test_manifest_dedup_helpers(tmp_path):
     assert m.has_checksum("nope") is None
     assert m.has_source_id("ccmixter", "7") is not None
     assert m.has_source_id("openverse", "7") is None
+
+
+def test_accepted_track_leaves_the_quarantine(tmp_path):
+    m = Manifest(tmp_path / "m.json")
+    m.add_quarantine({"source": "ccmixter", "source_id": "1"}, reason="license_review")
+    m.add_quarantine({"source": "ccmixter", "source_id": "2"}, reason="license_review")
+    assert m.remove_quarantine("ccmixter", "1")
+    assert [q["source_id"] for q in m.quarantine] == ["2"]
+    assert not m.remove_quarantine("ccmixter", "1")
 
 
 def test_sha256_file(tmp_path):

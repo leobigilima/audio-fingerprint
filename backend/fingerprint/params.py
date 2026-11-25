@@ -128,11 +128,12 @@ invalidates the parity report. Deployment deviations go below, explicitly.
 # Deployment parameters
 # ---------------------------------------------------------------------------
 
-DEPLOY = DEFAULT.replace(match_threshold=8)
+DEPLOY = DEFAULT.replace(match_threshold=9)
 """
 What the live API runs with. Differs from the reference in exactly one value.
 
-match_threshold: 5 -> 8, measured rather than guessed.
+match_threshold: 5 -> 9, measured rather than guessed (8 at 113 tracks, 9
+since the corpus grew to 393 -- see docs/threshold.md).
 
 The original 5 was calibrated against a 13-track database, and the MATLAB
 source said so explicitly ("For a small database (< 50 tracks), 5 is

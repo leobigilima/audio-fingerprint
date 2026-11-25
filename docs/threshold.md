@@ -1,4 +1,51 @@
-# Re-measuring `match_threshold` at 113 tracks
+# Re-measuring `match_threshold`
+
+| Corpus size | Highest impostor score | Deployed threshold |
+|------------:|-----------------------:|-------------------:|
+| 13 (class project) | n/a | 5 |
+| 113 (2026-08-29) | 7 | 8 |
+| **393 (2026-11-25)** | **8** | **9** |
+
+The first measurement, at 113 tracks, is the main write-up below. The second
+section records what happened when the corpus grew 3.5x, which is the
+prediction the first one made.
+
+## 393 tracks: the impostor ceiling rose, as predicted
+
+Accepting CC BY-NC tracks (see [ingest.md](ingest.md)) took the corpus from
+113 to 393 tracks and 1.2M to 4.0M hashes. Same method, same seed, same 1,440
+queries per population:
+
+| Threshold | False accept | False reject |
+|----------:|-------------:|-------------:|
+| 4 | 13.13% | 28.33% |
+| **5** *(inherited)* | **6.60%** | 31.81% |
+| 6 | 2.29% | 35.14% |
+| 7 | 0.42% | 37.71% |
+| 8 *(previous)* | 0.07% | 40.56% |
+| **9** *(recommended)* | **0.00%** | 42.36% |
+
+Highest impostor score: **8** (was 7). Genuine median: **12** (was 11).
+
+The genuine distribution stayed put and the impostor ceiling crept up by one,
+which is the asymmetry this document predicts. The inherited 5 now
+misidentifies about 1 unknown clip in 15, more than double its 113-track rate.
+The previous 8 admitted 1 false accept in 1,440. At 9 the cost in the
+conditions a live demo works in is small:
+
+| Condition | FRR @ 5 | FRR @ 9 | Cost of raising |
+|-----------|--------:|--------:|----------------:|
+| 10 s @ 6 dB | 11.7% | 20.8% | +9.2% |
+| 10 s @ 15 dB | 3.3% | 5.8% | +2.5% |
+| 15 s @ 6 dB | 2.5% | 7.5% | +5.0% |
+| **15 s @ 15 dB** | **0.0%** | **1.7%** | **+1.7%** |
+
+The caveat below about 13 impostor recordings applies with more force now:
+the corpus is 30x the impostor set.
+
+---
+
+# The original measurement: 113 tracks
 
 The original system used `match_threshold = 5`, calibrated against 13 tracks.
 Its own documentation flagged the limit:
@@ -93,7 +140,7 @@ The deviation is explicit and separate:
 
 ```python
 DEFAULT = Params()                          # the reference system
-DEPLOY  = DEFAULT.replace(match_threshold=8)  # what the live API runs
+DEPLOY  = DEFAULT.replace(match_threshold=9)  # what the live API runs (8 before 2026-11-25)
 ```
 
 The two differ in exactly one value, and none of the hash-affecting parameters,

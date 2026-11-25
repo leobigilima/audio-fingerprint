@@ -5,6 +5,7 @@ Ingest CLI: search -> licence-check -> download -> validate -> record.
     python -m backend.ingest.fetch --source openverse --query "instrumental jazz" --limit 40
     python -m backend.ingest.fetch --dry-run --source ccmixter --limit 20
     python -m backend.ingest.fetch --review          # show the quarantine
+    python -m backend.ingest.fetch --requeue         # retry quarantine after a policy change
 
 ORDER OF OPERATIONS, AND WHY IT IS THIS ORDER
 ----------------------------------------------
@@ -90,12 +91,13 @@ def run(args: argparse.Namespace) -> int:
     log = IngestLog(LOG_DIR)
     conn = db.connect(DB_PATH) if DB_PATH.exists() else None
 
-    log.write("run_start", source=args.source, query=args.query,
+    source_label = "quarantine (requeue)" if args.requeue else args.source
+    log.write("run_start", source=source_label, query=args.query,
               limit=args.limit, dry_run=args.dry_run,
               existing_tracks=len(manifest.entries))
 
     print(f"=== Ingest run {log.run_id} ===")
-    print(f"  source     : {args.source}" +
+    print(f"  source     : {source_label}" +
           (f'  query="{args.query}"' if args.query else ""))
     print(f"  manifest   : {len(manifest.entries)} tracks, "
           f"{len(manifest.quarantine)} quarantined")
@@ -104,7 +106,9 @@ def run(args: argparse.Namespace) -> int:
 
     # --- search ------------------------------------------------------------
     try:
-        if args.source == "ccmixter":
+        if args.requeue:
+            candidates = requeue_candidates(manifest)
+        elif args.source == "ccmixter":
             candidates = list(sources.ccmixter(limit=args.limit, offset=args.offset,
                                                tags=args.query))
         elif args.source == "openverse":
@@ -221,6 +225,7 @@ def run(args: argparse.Namespace) -> int:
             samplerate=vr.samplerate, channels=vr.channels, format=vr.format,
         )
         manifest.add(entry)
+        manifest.remove_quarantine(cand.source, cand.source_id)
         manifest.save()          # save incrementally: an interrupted run keeps
                                  # what it already earned
         log.write("accepted", source=cand.source, source_id=cand.source_id,
@@ -246,6 +251,27 @@ def run(args: argparse.Namespace) -> int:
         print("\nNext: python -m backend.build_db --audio data/audio_expanded "
               "--db data/fingerprints.sqlite")
     return 0
+
+
+def requeue_candidates(manifest: Manifest) -> list:
+    """
+    Quarantined tracks whose recorded licence the CURRENT policy accepts.
+
+    Pre-filtering on the recorded licence just avoids pointless lookups for
+    tracks that would be quarantined again. It is not the decision: every
+    candidate returned here still goes through the normal licence gate in
+    ``run`` on the licence the source reports today.
+    """
+    by_source: dict[str, list[str]] = {}
+    for q in manifest.quarantine:
+        lic, _v = identify(q.get("license_url"), None, q.get("license_reported"))
+        if lic.policy is Policy.AUTO_ACCEPT:
+            by_source.setdefault(q["source"], []).append(q["source_id"])
+    out = []
+    for source, ids in by_source.items():
+        print(f"  re-querying {len(ids)} {source} track(s) by ID...")
+        out.extend(sources.lookup(source, ids))
+    return out
 
 
 def review(args: argparse.Namespace) -> int:
@@ -291,6 +317,9 @@ def main() -> int:
                     help="Search and licence-check only; download nothing.")
     ap.add_argument("--review", action="store_true",
                     help="Print the quarantine and exit.")
+    ap.add_argument("--requeue", action="store_true",
+                    help="Retry quarantined tracks the current licence policy "
+                         "now accepts (re-checked against the source).")
     args = ap.parse_args()
     return review(args) if args.review else run(args)
 

@@ -141,6 +141,14 @@ class Manifest:
         self.quarantine.append(entry)
 
 
+    def remove_quarantine(self, source: str, source_id: str) -> bool:
+        """Drop a track from the quarantine once it has been accepted."""
+        before = len(self.quarantine)
+        self.quarantine = [q for q in self.quarantine
+                           if (q.get("source"), q.get("source_id")) != (source, source_id)]
+        return len(self.quarantine) < before
+
+
 class IngestLog:
     """
     Append-only JSONL log of one ingest run.

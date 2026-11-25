@@ -19,14 +19,23 @@ ingest run's output is as much *what it declined and why* as what it kept.
 
 | | |
 |---|---|
-| Tracks in corpus | **113** (104 ccMixter, 9 Openverse) |
-| Total audio | 7.76 h, mean 4.1 min/track |
-| Fingerprints | 1,217,436 hashes (788,020 unique) |
-| Licences in corpus | CC-BY only — 85 × 4.0, 22 × 3.0, 6 × 2.5 |
-| **Quarantined for review** | **343** |
-| Rejected by validation | 11 |
+| | First runs (2026-08-29) | After BY-NC requeue (2026-11-25) |
+|---|---|---|
+| Tracks in corpus | **113** (104 ccMixter, 9 Openverse) | **393** (383 ccMixter, 10 Openverse) |
+| Total audio | 7.76 h, mean 4.1 min/track | 25.6 h, mean 3.9 min/track |
+| Fingerprints | 1,217,436 hashes (788,020 unique) | 3,999,308 hashes (1,917,095 unique) |
+| Licences in corpus | CC-BY only — 85 × 4.0, 22 × 3.0, 6 × 2.5 | + CC-BY-NC — 228 × 4.0, 48 × 3.0, 4 × 2.5 |
+| **Quarantined for review** | **343** | **63** (see below) |
+| Rejected by validation | 11 | 28 |
 
-The headline number is the quarantine. **343 of the 456 licence-checked
+The requeue looked up 302 BY-NC tracks: 280 were accepted and 17 rejected by
+validation (15 too short, 1 too long, 1 duplicate). The other 5 did not come
+back from the source and remain quarantined. The 17 validation rejects also
+stay in the quarantine, so a later `--requeue` will look them up again and
+reject them again. The other 41 are NC-SA, NC-ND, the sampling licences and one
+BY-SA, all still awaiting a decision.
+
+The headline number of the first runs is the quarantine. **343 of the 456 licence-checked
 candidates — 75% — were not attribution-only**, and would have been silently
 swept into the corpus by any check of the form `if "creative commons" in
 license`. The breakdown:
@@ -71,6 +80,30 @@ legal judgement. The pipeline routes it to a human with the licence, the
 reasoning and the link in front of them instead of deciding quietly. Changing
 the policy for a whole licence class is a one-line edit — an informed decision
 rather than a silent default.
+
+### The first policy decision: plain CC BY-NC is accepted (2026-11-25)
+
+The quarantine did its job: it put 343 decisions in front of a human, and the
+human made one. Plain **CC BY-NC** is now auto-accepted. This is a
+non-commercial portfolio demo that stores non-invertible hashes and never
+serves audio, and BY-NC asks nothing beyond attribution for non-commercial use,
+which every match already displays.
+
+The decision was deliberately narrow. NC-SA, NC-ND, SA, ND and the sampling
+licences stay in review: they add ShareAlike or NoDerivatives questions that
+were not part of the call.
+
+Applying it used `--requeue`, which takes every quarantined track the new
+policy would accept and **looks it up again by source ID** instead of trusting
+the months-old record. The track then goes through the normal licence gate,
+download and validation path on the licence the source reports today. Accepted
+tracks leave the quarantine. If the project ever becomes commercial, the BY-NC
+tracks must come out; each one's licence is recorded in the manifest, so that
+is a filter.
+
+```bash
+python -m backend.ingest.fetch --requeue
+```
 
 ### Duplicate detection uses the fingerprinter itself
 

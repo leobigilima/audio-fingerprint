@@ -1,5 +1,5 @@
 /*
- * UI wiring: tabs, recording, upload, results, catalogue.
+ * UI wiring: tabs, recording, upload, results, supported-songs list.
  *
  * No framework and no build step -- three files a browser can open directly.
  * The interactions here are a tab switch and one fetch; a framework would be
@@ -27,7 +27,7 @@ document.querySelectorAll('nav button').forEach((btn) => {
       b.setAttribute('aria-selected', String(b === btn)));
     document.querySelectorAll('.tab').forEach((s) =>
       s.hidden = s.id !== `tab-${btn.dataset.tab}`);
-    if (btn.dataset.tab === 'catalogue') loadCatalogue();
+    if (btn.dataset.tab === 'songs') loadSongs();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 });
@@ -181,34 +181,123 @@ function renderResult(d) {
     </p>`;
 }
 
-// --- catalogue ------------------------------------------------------------
-let catalogueLoaded = false;
-async function loadCatalogue() {
-  if (catalogueLoaded) return;
-  const el = $('catalogue');
+// --- supported songs -----------------------------------------------------
+// Fetched once; search filters in the browser. A few thousand rows is nothing
+// to hold in memory, and filtering locally makes each keystroke instant.
+let songs = null;
+async function loadSongs() {
+  if (songs) return;
+  const el = $('songs');
   try {
-    const res = await fetch(`${API}/tracks`);
-    const tracks = await res.json();
-    catalogueLoaded = true;
-    el.innerHTML = `
-      <p class="small muted">${tracks.length} tracks · all Creative Commons Attribution</p>
-      <div class="hds-table-container">
-      <table class="hds-table hds-table--light">
-        <thead><tr class="hds-table__header-row"><th>Title</th><th>Artist</th><th class="num">Length</th><th>Licence</th><th class="num">Hashes</th></tr></thead>
-        <tbody class="hds-table__content">${tracks.map((t) => `
-          <tr>
-            <td>${t.source_url ? `<a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="${esc(t.source_url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
-            <td class="muted">${esc(t.artist)}</td>
-            <td class="num">${fmtTime(t.duration_s)}</td>
-            <td class="small">${t.license_url ? `<a class="hds-link hds-link--small" href="${esc(t.license_url)}" target="_blank" rel="noopener">${esc(t.license || '')}</a>` : esc(t.license || '—')}</td>
-            <td class="num">${(t.n_hashes || 0).toLocaleString()}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-      </div>`;
+    const [tracks, health] = await Promise.all([
+      fetch(`${API}/tracks`).then((r) => r.json()),
+      fetch(`${API}/health`).then((r) => r.json()),
+    ]);
+    songs = tracks;
+    if (health.served_corpus === 'expanded') {
+      $('songs-blurb').textContent =
+        'Every song the system can identify. All are Creative Commons, ' +
+        'sourced and licence-checked by an automated ingest pipeline. This app ' +
+        'never serves audio; each title links to its original source.';
+    }
+    $('song-search').addEventListener('input', (e) => renderSongs(e.target.value));
+    renderSongs('');
   } catch {
     el.innerHTML = `<p class="muted">Could not reach the API at ${esc(API)}.</p>`;
   }
+}
+
+function renderSongs(query) {
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? songs.filter((t) => [t.title, t.artist, t.album].some(
+        (v) => (v || '').toLowerCase().includes(q)))
+    : songs;
+
+  const albums = new Set(songs.map((t) => (t.album || '').toLowerCase()).filter(Boolean));
+  const hours = songs.reduce((a, t) => a + (t.duration_s || 0), 0) / 3600;
+  $('songs-summary').textContent = (q ? `${shown.length} of ` : '') +
+    `${songs.length} songs` + (albums.size ? ` · ${albums.size} albums` : '') +
+    ` · ${hours.toFixed(1)} hours`;
+
+  if (!shown.length) {
+    $('songs').innerHTML = `<p class="muted">No songs match “${esc(query)}”.</p>`;
+    return;
+  }
+  // Library builds carry albums; the Creative Commons corpus does not, and
+  // grouping it would put every track in an album of one.
+  $('songs').innerHTML = songs.some((t) => t.album)
+    ? groupByAlbum(shown).map(albumTable).join('')
+    : flatTable(shown);
+}
+
+/* Albums keyed case-insensitively ("ween" and "Ween" tag the same Quebec),
+   headed by the most common artist so "Daft Punk feat. ..." credits stay
+   under Daft Punk. Sorted by that artist, then album; tracks by number. */
+function groupByAlbum(tracks) {
+  const groups = new Map();
+  for (const t of tracks) {
+    const key = (t.album || 'Unknown album').toLowerCase();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  }
+  return [...groups.values()].map((ts) => {
+    const counts = new Map();
+    for (const t of ts) {
+      const k = t.artist.toLowerCase();
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const variants = ts.map((t) => t.artist).filter((a) => a.toLowerCase() === top);
+    // Prefer a capitalised spelling when the tags disagree on case; if every
+    // tag is lower-case ("ween"), capitalise for the heading only.
+    const found = variants.find((a) => a !== a.toLowerCase()) || variants[0];
+    const artist = found === found.toLowerCase()
+      ? found.charAt(0).toUpperCase() + found.slice(1) : found;
+    ts.sort((a, b) => (a.track_no ?? 1e9) - (b.track_no ?? 1e9) ||
+      a.title.localeCompare(b.title));
+    return { album: ts[0].album || 'Unknown album', artist, tracks: ts };
+  }).sort((a, b) => a.artist.localeCompare(b.artist, undefined, { sensitivity: 'base' }) ||
+    a.album.localeCompare(b.album));
+}
+
+function albumTable(g) {
+  const len = g.tracks.reduce((a, t) => a + (t.duration_s || 0), 0);
+  return `
+    <section class="album">
+      <h3>${esc(g.album)} <span class="muted">· ${esc(g.artist)}</span></h3>
+      <p class="small muted">${g.tracks.length} ${g.tracks.length === 1 ? 'song' : 'songs'} · ${fmtTime(len)}</p>
+      <div class="hds-table-container">
+      <table class="hds-table hds-table--light songs-table">
+        <thead><tr class="hds-table__header-row"><th class="num">#</th><th>Title</th><th class="num">Length</th></tr></thead>
+        <tbody class="hds-table__content">${g.tracks.map((t) => `
+          <tr>
+            <td class="num muted">${t.track_no ?? ''}</td>
+            <td>${esc(t.title)}${t.artist.toLowerCase() === g.artist.toLowerCase()
+              ? '' : `<span class="small muted"> · ${esc(t.artist)}</span>`}</td>
+            <td class="num">${fmtTime(t.duration_s)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>
+    </section>`;
+}
+
+function flatTable(tracks) {
+  return `
+    <div class="hds-table-container scroll">
+    <table class="hds-table hds-table--light">
+      <thead><tr class="hds-table__header-row"><th>Title</th><th>Artist</th><th class="num">Length</th><th>Licence</th></tr></thead>
+      <tbody class="hds-table__content">${tracks.map((t) => `
+        <tr>
+          <td>${t.source_url ? `<a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="${esc(t.source_url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)}</td>
+          <td class="muted">${esc(t.artist)}</td>
+          <td class="num">${fmtTime(t.duration_s)}</td>
+          <td class="small">${t.license_url ? `<a class="hds-link hds-link--small" href="${esc(t.license_url)}" target="_blank" rel="noopener">${esc(t.license || '')}</a>` : esc(t.license || '—')}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>`;
 }
 
 // --- helpers --------------------------------------------------------------

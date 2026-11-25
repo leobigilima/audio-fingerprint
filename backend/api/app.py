@@ -15,9 +15,11 @@ That is enforced structurally rather than by remembering to be careful:
     reachable only via ``database.get_track_files()``, an explicitly
     offline-only accessor. A leak would require someone to add a new field and
     a new call, not to forget to strip one.
-  * Every query is scoped to ``corpus='expanded'``. The original 13 class
-    tracks are tagged ``original_13`` and are unreachable through the API even
-    when both corpora share a database file.
+  * Every query is scoped to one corpus -- ``expanded`` by default, or
+    ``library`` when started with ``FINGERPRINT_CORPUS=library``. The original
+    13 class tracks are tagged ``original_13``, which is refused as a served
+    corpus, so they are unreachable through the API even when corpora share a
+    database file.
   * There is no static-file mount and no route that takes a path.
 
 The "listen to this" affordance in the UI is a search link out to an external
@@ -54,7 +56,16 @@ MAX_DURATION_S = 30.0                 # anything longer is not a "snippet"
 MIN_DURATION_S = 0.5                  # below this there are too few frames
 
 DB_PATH = Path(os.environ.get("FINGERPRINT_DB", "data/fingerprints.sqlite"))
-SERVED_CORPUS = "expanded"
+# 'library' is for running the demo against your own music on your own machine
+# (see build_db). 'original_13' is deliberately not accepted: the parity corpus
+# must stay unreachable through the API however the server is started.
+SERVABLE_CORPORA = ("expanded", "library")
+SERVED_CORPUS = os.environ.get("FINGERPRINT_CORPUS", "expanded")
+if SERVED_CORPUS not in SERVABLE_CORPORA:
+    raise RuntimeError(
+        f"FINGERPRINT_CORPUS={SERVED_CORPUS!r} is not servable; "
+        f"choose one of {SERVABLE_CORPORA}."
+    )
 
 app = FastAPI(
     title="Audio Fingerprinting API",
@@ -157,6 +168,8 @@ class TrackOut(BaseModel):
     title: str
     artist: str
     duration_s: float | None = None
+    album: str | None = None
+    track_no: int | None = None
     license: str | None = None
     license_url: str | None = None
     attribution: str | None = None
@@ -248,7 +261,7 @@ def list_tracks() -> list[TrackOut]:
         return [
             TrackOut(
                 id=t.id, title=t.title, artist=t.artist, duration_s=t.duration_s,
-                license=t.license, license_url=t.license_url,
+                album=t.album, track_no=t.track_no, license=t.license, license_url=t.license_url,
                 attribution=t.attribution, source_url=t.source_url,
                 n_hashes=t.n_hashes,
             )

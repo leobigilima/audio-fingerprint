@@ -25,7 +25,7 @@
       <button role="tab" data-tab="identify" aria-selected="true">Identify</button>
       <button role="tab" data-tab="how" aria-selected="false">How it works</button>
       <button role="tab" data-tab="origins" aria-selected="false">Origins</button>
-      <button role="tab" data-tab="catalogue" aria-selected="false">Catalogue</button>
+      <button role="tab" data-tab="songs" aria-selected="false">Supported songs</button>
     </nav>
   </div>
 </header>
@@ -146,8 +146,10 @@
       A true match's score does not depend on database size. The best
       <em>false</em> match's score does — every extra track is another chance
       for collisions to align by accident. The original 13-track project used a
-      threshold of 5; at 113 tracks that admits a 2.85% false-accept rate, so
-      the live system runs at 8, where no false accept was observed.
+      threshold of 5; at 113 tracks that admitted a 2.85% false-accept rate,
+      and when the test corpus grew to 393 tracks the best false match crept up
+      again, so the live system now runs at 9, where no false accept was
+      observed.
       <span class="small">Measured against the original 13 tracks as a held-out
       impostor set.</span>
     </div>
@@ -288,16 +290,23 @@
   </div>
 </section>
 
-<!-- ================= CATALOGUE ================= -->
-<section id="tab-catalogue" class="tab" hidden>
+<!-- ================= SUPPORTED SONGS ================= -->
+<section id="tab-songs" class="tab" hidden>
   <div class="panel">
-    <h2>Catalogue</h2>
-    <p class="muted small">
-      Every track is Creative Commons Attribution, sourced and licence-checked
-      by an automated ingest pipeline. This app never serves audio — the link
-      goes to the original source.
+    <h2>Supported songs</h2>
+    <p id="songs-blurb" class="muted small">
+      Every song the system can identify. Only fingerprints are stored. This
+      app never serves audio.
     </p>
-    <div id="catalogue" class="scroll"><p class="muted">Loading…</p></div>
+    <div class="hds-text-input song-search">
+      <label class="hds-text-input__label" for="song-search">Search</label>
+      <div class="hds-text-input__input-wrapper">
+        <input id="song-search" class="hds-text-input__input" type="search"
+               placeholder="Title, artist or album" autocomplete="off">
+      </div>
+    </div>
+    <p id="songs-summary" class="small muted" aria-live="polite"></p>
+    <div id="songs"><p class="muted">Loading…</p></div>
   </div>
 </section>
 

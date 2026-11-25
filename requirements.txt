@@ -5,6 +5,8 @@
 numpy==2.5.2
 scipy==1.18.1
 soundfile==0.14.0
+# Tag reading for personal-library builds (build_db --corpus library).
+mutagen==1.48.1
 
 # API
 fastapi==0.141.1

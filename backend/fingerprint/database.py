@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS tracks (
     -- at an audio file.
     filename      TEXT    NOT NULL,
     duration_s    REAL,
+    -- From the file's tags, for personal-library builds. NULL for the ingest
+    -- corpus, whose catalogues have no album concept worth keeping.
+    album         TEXT,
+    track_no      INTEGER,
     -- Provenance, populated by the ingest pipeline. NULL for the original 13
     -- class tracks, which are deliberately not redistributable and exist only
     -- in the offline validation corpus.
@@ -101,6 +105,8 @@ class TrackRecord:
     title: str
     artist: str
     duration_s: float | None = None
+    album: str | None = None
+    track_no: int | None = None
     source_url: str | None = None
     license: str | None = None
     license_url: str | None = None
@@ -119,7 +125,22 @@ def connect(path: str | Path) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+# Columns added after databases already existed. CREATE TABLE IF NOT EXISTS
+# leaves an old table alone, so they are added here instead. Purely additive and
+# nullable, so an old database stays valid and no hash has to be recomputed.
+_ADDED_COLUMNS = {"album": "TEXT", "track_no": "INTEGER"}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(tracks)")}
+    for col, typ in _ADDED_COLUMNS.items():
+        if col not in have:
+            conn.execute(f"ALTER TABLE tracks ADD COLUMN {col} {typ}")
+    conn.commit()
 
 
 def params_signature(params: Params) -> str:
@@ -177,13 +198,16 @@ def add_track(
     checksum: str | None = None,
     added_at: str | None = None,
     corpus: str = "expanded",
+    album: str | None = None,
+    track_no: int | None = None,
 ) -> int:
     cur = conn.execute(
         "INSERT INTO tracks (title, artist, filename, duration_s, source_url,"
-        " license, license_url, attribution, checksum, added_at, corpus)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        " license, license_url, attribution, checksum, added_at, corpus,"
+        " album, track_no)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (title, artist, filename, duration_s, source_url, license, license_url,
-         attribution, checksum, added_at, corpus),
+         attribution, checksum, added_at, corpus, album, track_no),
     )
     return int(cur.lastrowid)
 
@@ -249,8 +273,8 @@ def lookup(conn: sqlite3.Connection, hashes: np.ndarray) -> np.ndarray:
 
 
 def get_tracks(conn: sqlite3.Connection, corpus: str | None = None) -> list[TrackRecord]:
-    sql = ("SELECT id, title, artist, duration_s, source_url, license,"
-           " license_url, attribution, corpus, n_hashes FROM tracks")
+    sql = ("SELECT id, title, artist, duration_s, album, track_no, source_url,"
+           " license, license_url, attribution, corpus, n_hashes FROM tracks")
     args: tuple = ()
     if corpus is not None:
         sql += " WHERE corpus = ?"

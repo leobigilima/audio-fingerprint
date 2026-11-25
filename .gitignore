@@ -71,3 +71,9 @@ frontend/.vite/
 .idea/
 .vscode/
 *.swp
+
+# Fingerprints of your personal music library (build_db --corpus library).
+# Hashes are non-invertible, but the track list is your collection, not the
+# project's -- keep it local.
+data/library.sqlite
+data/library.sqlite-*

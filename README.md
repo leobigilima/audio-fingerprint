@@ -10,11 +10,11 @@ combinatorial target-zone hashing → δt-histogram matching.
 
 | | |
 |---|---|
-| Demo corpus | 113 Creative Commons Attribution tracks, 7.8 h |
-| Fingerprints | 1,217,436 hashes (788,020 unique) |
-| Query latency | ~7 ms against the 113-track database |
+| Demo corpus | 393 Creative Commons tracks (113 CC BY, 280 CC BY-NC), 25.6 h |
+| Fingerprints | 3,999,308 hashes (1,917,095 unique) |
+| Query latency | ~30 ms for a 10 s clip, end to end (incidental, see below) |
 | Parity with MATLAB | hash count **exact** (167,471 = 167,471); accuracy surface *r* = 0.97 |
-| Tests | 80, all on synthesised signals |
+| Tests | 86, all on synthesised signals |
 
 ---
 
@@ -27,13 +27,24 @@ agreeing with MATLAB on details its own comments get wrong — see
 *not* done, and the report says so plainly rather than rounding up to "verified".
 
 **The threshold was re-measured, not inherited.** `match_threshold = 5` was
-calibrated against 13 tracks. At 113 it admits a 2.85% false-accept rate. Using
-the original class tracks as a held-out impostor set, the measured value is 8.
-See [docs/threshold.md](docs/threshold.md).
+calibrated against 13 tracks. At 113 it admitted a 2.85% false-accept rate and
+the measured value was 8. When the corpus grew to 393 the highest impostor
+score rose by one, as the first measurement predicted, and the deployed value
+is now 9. See [docs/threshold.md](docs/threshold.md).
 
 **The ingest pipeline checks licences per track.** 343 of 456 candidates — 75% —
 were *not* attribution-only and were quarantined for human review rather than
-swept in. See [docs/ingest.md](docs/ingest.md).
+swept in. Review then accepted plain CC BY-NC for this non-commercial demo,
+and `--requeue` re-checked each of those tracks against its source before
+fetching it. See [docs/ingest.md](docs/ingest.md).
+
+**Remixes are the hard case, and it is measured.** ccMixter is a remix
+community: many tracks share stems verbatim. Taking a 15 s clip from every
+track in the corpus, 15 of 393 scored higher against a different track than
+against their own, mostly sibling remixes of the same source plus two
+14-minute ccMixter Radio episodes that contain other tracks whole. A
+landmark fingerprinter identifies *recordings*, so a remix that reuses a
+recording is genuinely ambiguous to it.
 
 **No audio ever leaves the API.** Identification returns metadata only, and
 that is enforced structurally rather than by convention.
@@ -50,7 +61,7 @@ backend/
   fingerprint/       The port: spectrogram, peaks, hashes, database, matcher.
   ingest/            Dataset pipeline: sources, licences, validation, manifest.
   api/               FastAPI service.
-  tests/             80 tests, no audio required.
+  tests/             86 tests, no audio required.
   build_db.py        Build a fingerprint database from a folder of audio.
 frontend/            Vanilla JS: mic capture, results, Origins pages.
 validation/          MATLAB↔Python parity harness, threshold measurement.
@@ -71,6 +82,19 @@ Build a database from a folder of audio:
 
 ```bash
 python -m backend.build_db --audio data/audio_expanded --db data/fingerprints.sqlite
+```
+
+Or build one from your own music library. Folders are walked recursively,
+title and artist come from the files' tags, and `.m4a` is decoded through
+macOS's `afconvert`. Your library is not redistributable, so it goes in its own
+database and is served only when you ask for it locally:
+
+```bash
+python -m backend.build_db --audio ~/Music/Music/Media.localized --db data/library.sqlite --corpus library
+```
+
+```bash
+FINGERPRINT_DB=data/library.sqlite FINGERPRINT_CORPUS=library uvicorn backend.api.app:app --port 8000
 ```
 
 Start the API:
@@ -162,8 +186,8 @@ warm-up, no repetition, no isolation, single machine.
 | Observed | Value |
 |---|---|
 | Fingerprinting | ~0.5 s per 5-minute track |
-| Database build | 113 tracks (7.8 h audio) in 68 s |
-| Query latency | ~7 ms against 113 tracks / 1.2 M hashes |
+| Database build | 393 tracks (25.6 h audio) in 246 s |
+| Query latency | ~30 ms median for a 10 s clip, end to end, against 393 tracks / 4.0 M hashes (60 queries) |
 
 A proper benchmark — throughput, query latency against database size, memory,
 and the MATLAB-vs-Python comparison that would make the port's speedup a real

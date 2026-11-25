@@ -59,9 +59,11 @@ nav[role="tablist"] button {
   font-size: var(--fontsize-body-m); font-family: inherit; cursor: pointer;
   margin-bottom: -1px;
 }
-nav[role="tablist"] button:hover { color: var(--color-black-90); }
+/* The tab strip sits inside the dark header, so hover and selected states go
+   lighter, not darker -- black-90 text here is invisible against black-90. */
+nav[role="tablist"] button:hover { color: var(--color-white); }
 nav[role="tablist"] button[aria-selected="true"] {
-  color: var(--color-black-90); font-weight: 500; border-bottom-color: var(--color-bus);
+  color: var(--color-white); font-weight: 500; border-bottom-color: var(--color-bus);
 }
 
 .panel {
@@ -126,6 +128,15 @@ pre code { background: none; padding: 0; color: inherit; }
 .pipeline .arrow { color: var(--color-black-40); }
 
 .scroll { overflow-x: auto; }
+
+/* --- supported songs --- */
+.song-search { max-width: 420px; margin: var(--spacing-m) 0 var(--spacing-2-xs); }
+.album { margin-top: var(--spacing-l); }
+.album h3 { margin: 0 0 2px; }
+.album h3 .muted { font-weight: 400; }
+.songs-table { width: 100%; }
+.songs-table td:first-child, .songs-table th:first-child { width: 3ch; }
+.songs-table td:last-child, .songs-table th:last-child { width: 7ch; }
 
 /* hds-table has no per-column alignment variant, only table-wide; this is the
    one addition needed for the mixed numeric/text columns used here. */

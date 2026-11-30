@@ -86,6 +86,38 @@ select {
   height: 56px;
 }
 
+/* --- clip editor --- */
+.clip { margin-top: var(--spacing-l); padding-top: var(--spacing-m); border-top: 1px solid var(--color-black-20); }
+.clip h3 { margin-top: 0; overflow-wrap: anywhere; }
+.wave {
+  display: block; width: 100%; height: 96px; cursor: pointer; touch-action: none;
+  border: 2px solid var(--color-black-90);
+}
+.clip-row {
+  display: flex; align-items: center; gap: var(--spacing-xs) var(--spacing-s);
+  flex-wrap: wrap; margin: var(--spacing-s) 0;
+}
+.clip-row input[type="range"] { flex: 1 1 200px; min-width: 0; }
+.clip-time { font-family: var(--mono); font-size: var(--fontsize-body-s); color: var(--color-black-60); }
+input[type="range"] { accent-color: var(--color-bus); }
+input[type="checkbox"] { accent-color: var(--color-bus); width: 18px; height: 18px; vertical-align: -3px; margin: 0 6px 0 0; }
+
+.degrade {
+  border: 1px solid var(--color-black-20); padding: var(--spacing-xs) var(--spacing-s) var(--spacing-s);
+  margin: var(--spacing-m) 0;
+}
+.degrade legend { font-weight: 500; padding: 0 var(--spacing-3-xs); }
+.deg-row {
+  display: grid; grid-template-columns: 170px minmax(120px, 1fr) 64px minmax(0, 1.4fr);
+  align-items: center; gap: var(--spacing-2-xs) var(--spacing-s); padding: var(--spacing-3-xs) 0;
+}
+.deg-row output { font-family: var(--mono); font-size: var(--fontsize-body-s); text-align: right; }
+@media (max-width: 640px) {
+  .deg-row { grid-template-columns: 1fr auto; }
+  .deg-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
+  .deg-row .muted { grid-column: 1 / -1; }
+}
+
 .meter { height: 6px; background: var(--color-black-10); overflow: hidden; margin: var(--spacing-m) 0 0; }
 .meter > div { height: 100%; width: 0; background: var(--color-bus); transition: width .1s linear; }
 

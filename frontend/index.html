@@ -51,9 +51,10 @@
   <div class="panel">
     <h2>Listen and identify</h2>
     <p class="muted small">
-      Play something from the catalogue near your microphone. The clip is
-      resampled to 8&nbsp;kHz mono in your browser and only the audio you
-      record is uploaded — nothing is stored, and a match returns metadata only.
+      Play a supported song near your microphone, or open an audio file and
+      pick a segment of it. Either way the clip is resampled to 8&nbsp;kHz mono
+      in your browser and only that clip is uploaded — nothing is stored, and a
+      match returns metadata only.
     </p>
 
     <div class="mic-row">
@@ -63,12 +64,66 @@
         <option value="10" selected>10 seconds</option>
         <option value="15">15 seconds</option>
       </select>
-      <button id="pick" class="hds-button hds-button--secondary hds-icon--upload-cloud hds-icon-start--upload-cloud">Upload a clip instead</button>
+      <button id="pick" class="hds-button hds-button--secondary hds-icon--upload-cloud hds-icon-start--upload-cloud">Open an audio file</button>
       <input id="file" type="file" accept="audio/*" hidden>
     </div>
 
     <div class="meter"><div id="bar"></div></div>
     <div id="status" class="status">Ready.</div>
+
+    <!-- Clip editor: shown after a file is opened. The whole file stays in
+         the browser; only the selected, degraded segment is uploaded. -->
+    <div id="clip" class="clip" hidden>
+      <h3 id="clip-name"></h3>
+      <canvas id="wave" class="wave" height="96"
+              aria-label="Waveform of the file. Click or drag to choose where the clip starts."></canvas>
+      <div class="clip-row">
+        <label for="clip-start">Start</label>
+        <input id="clip-start" type="range" min="0" step="0.1" value="0">
+        <label for="clip-len">Length</label>
+        <select id="clip-len">
+          <option value="5">5 s</option>
+          <option value="10" selected>10 s</option>
+          <option value="15">15 s</option>
+          <option value="20">20 s</option>
+          <option value="30">30 s</option>
+        </select>
+        <span id="clip-range" class="clip-time"></span>
+      </div>
+
+      <fieldset class="degrade">
+        <legend>Degrade the clip <span class="muted small">— as in the original project's robustness tests</span></legend>
+        <div class="deg-row">
+          <label><input type="checkbox" data-deg="white"> White noise</label>
+          <input type="range" data-deg-value="white" min="-15" max="30" step="1" value="10" aria-label="White noise SNR">
+          <output data-deg-out="white"></output>
+          <span class="small muted">Gaussian, at this SNR (<code>add_noise.m</code>)</span>
+        </div>
+        <div class="deg-row">
+          <label><input type="checkbox" data-deg="crowd"> Crowd noise</label>
+          <input type="range" data-deg-value="crowd" min="-15" max="30" step="1" value="5" aria-label="Crowd noise SNR">
+          <output data-deg-out="crowd"></output>
+          <span class="small muted">The project's bar recording (<code>add_crowd_noise.m</code>)</span>
+        </div>
+        <div class="deg-row">
+          <label><input type="checkbox" data-deg="distort"> Distortion</label>
+          <input type="range" data-deg-value="distort" min="1" max="30" step="1" value="8" aria-label="Distortion drive">
+          <output data-deg-out="distort"></output>
+          <span class="small muted">Soft clipping, like an overloaded phone mic</span>
+        </div>
+        <div class="deg-row">
+          <label><input type="checkbox" data-deg="muffle"> Muffled speaker</label>
+          <input type="range" data-deg-value="muffle" min="400" max="3500" step="100" value="1500" aria-label="Speaker cutoff frequency">
+          <output data-deg-out="muffle"></output>
+          <span class="small muted">Low-pass, like a cheap speaker or a wall</span>
+        </div>
+      </fieldset>
+
+      <div class="mic-row">
+        <button id="clip-play" class="hds-button hds-button--secondary">Preview clip</button>
+        <button id="clip-identify" class="hds-button hds-button--primary">Identify this clip</button>
+      </div>
+    </div>
 
     <div id="result" class="result hidden"></div>
   </div>

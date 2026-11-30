@@ -1,5 +1,6 @@
 /*
- * UI wiring: tabs, recording, upload, results, supported-songs list.
+ * UI wiring: tabs, recording, the clip editor for files, results, and the
+ * supported-songs list.
  *
  * No framework and no build step -- three files a browser can open directly.
  * The interactions here are a tab switch and one fetch; a framework would be
@@ -8,6 +9,7 @@
 
 import { recordClip, requestMic, toMono8k, encodeWav, peakLevel, TARGET_FS }
   from './audio.js';
+import { applyDegradations } from './degrade.js';
 
 // Same-origin by default so a deployed build needs no edit; falls back to the
 // local API when the page is opened from a static dev server on another port.
@@ -77,13 +79,23 @@ $('record').addEventListener('click', async () => {
   }
 });
 
-// --- upload ---------------------------------------------------------------
+// --- clip editor (files) -------------------------------------------------
+// A whole song is far longer than the API's 30 s query limit, and a real
+// query is a short excerpt anyway. So the file is decoded in full here, the
+// user picks a segment on its waveform, optionally degrades it, and only that
+// segment is uploaded.
+const clip = { samples: null, start: 0, seed: 1, crowd: null, player: null };
+const DEGS = ['white', 'crowd', 'distort', 'muffle'];
+const DEG_UNITS = { white: (v) => `${v} dB`, crowd: (v) => `${v} dB`,
+  distort: (v) => `×${v}`, muffle: (v) => `${v} Hz` };
+
 $('pick').addEventListener('click', () => $('file').click());
 
 $('file').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   resultEl.classList.add('hidden');
+  stopPreview();
   try {
     setStatus(`Decoding ${file.name}…`);
     // Re-encode rather than uploading the file as-is: the server decodes with
@@ -91,11 +103,16 @@ $('file').addEventListener('change', async (e) => {
     // be anything. Converting here means one supported format reaches the API.
     const samples = await toMono8k(file);
     if (peakLevel(samples) < 1e-4) {
-      setStatus('That clip is silent.', true);
+      setStatus('That file is silent.', true);
       return;
     }
-    setStatus('Identifying…');
-    await identify(encodeWav(samples));
+    clip.samples = samples;
+    clip.seed = (Math.random() * 2 ** 32) >>> 0;
+    $('clip-name').textContent = file.name.replace(/\.[^.]+$/, '');
+    $('clip').hidden = false;
+    // Default to a third of the way in: past most intros, before most fades.
+    setClipStart(duration() / 3 - clipLen() / 2);
+    setStatus('Choose a segment, then preview or identify it.');
   } catch (err) {
     setStatus(`Could not read that file: ${err.message}`, true);
   } finally {
@@ -103,8 +120,173 @@ $('file').addEventListener('change', async (e) => {
   }
 });
 
+const duration = () => clip.samples.length / TARGET_FS;
+const clipLen = () => Math.min(Number($('clip-len').value), duration());
+
+function setClipStart(t) {
+  clip.start = Math.max(0, Math.min(t, duration() - clipLen()));
+  const slider = $('clip-start');
+  slider.max = Math.max(0, duration() - clipLen()).toFixed(1);
+  slider.value = clip.start.toFixed(1);
+  $('clip-range').textContent =
+    `${fmtTime(clip.start)} – ${fmtTime(clip.start + clipLen())} of ${fmtTime(duration())}`;
+  drawWave();
+}
+
+$('clip-start').addEventListener('input', (e) => { stopPreview(); setClipStart(Number(e.target.value)); });
+$('clip-len').addEventListener('change', () => { stopPreview(); setClipStart(clip.start); });
+
+/* Waveform: one min/max pair per pixel column, drawn as a filled envelope,
+   with the selected segment highlighted. Colours come from the HDS tokens so
+   the canvas matches the rest of the page. */
+function drawWave() {
+  const canvas = $('wave');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const tok = (n, fb) => css.getPropertyValue(n).trim() || fb;
+
+  const x = clip.samples;
+  const per = x.length / w;
+  const selA = (clip.start / duration()) * w;
+  const selB = ((clip.start + clipLen()) / duration()) * w;
+
+  ctx.fillStyle = tok('--color-silver-light', '#f2f2f2');
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = tok('--color-bus-light', '#e3e3ff');
+  ctx.fillRect(selA, 0, selB - selA, h);
+
+  let peak = 0;
+  for (let i = 0; i < x.length; i += 16) peak = Math.max(peak, Math.abs(x[i]));
+  const k = (h / 2 - 2) / (peak || 1);
+  for (let col = 0; col < w; col++) {
+    let lo = 0, hi = 0;
+    const a = Math.floor(col * per), b = Math.min(x.length, Math.floor((col + 1) * per));
+    for (let i = a; i < b; i++) { if (x[i] < lo) lo = x[i]; if (x[i] > hi) hi = x[i]; }
+    ctx.fillStyle = col >= selA && col <= selB
+      ? tok('--color-bus', '#0000bf') : tok('--color-black-40', '#999');
+    ctx.fillRect(col, h / 2 - hi * k, 1, Math.max(1, (hi - lo) * k));
+  }
+}
+
+// Click or drag on the waveform: the pointer sets the centre of the clip.
+(() => {
+  const canvas = $('wave');
+  let dragging = false;
+  const at = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    stopPreview();
+    setClipStart(frac * duration() - clipLen() / 2);
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!clip.samples) return;
+    dragging = true; canvas.setPointerCapture(e.pointerId); at(e);
+  });
+  canvas.addEventListener('pointermove', (e) => { if (dragging) at(e); });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('resize', () => { if (clip.samples && !$('clip').hidden) drawWave(); });
+})();
+
+// Degradation controls: a checkbox enables each one, a slider sets its amount.
+for (const d of DEGS) {
+  const slider = document.querySelector(`[data-deg-value="${d}"]`);
+  const out = document.querySelector(`[data-deg-out="${d}"]`);
+  const show = () => { out.textContent = DEG_UNITS[d](slider.value); };
+  slider.addEventListener('input', () => {
+    document.querySelector(`[data-deg="${d}"]`).checked = true;
+    stopPreview(); show();
+  });
+  document.querySelector(`[data-deg="${d}"]`).addEventListener('change', stopPreview);
+  show();
+}
+
+function degradeOptions() {
+  const o = {};
+  for (const d of DEGS) {
+    o[d] = {
+      on: document.querySelector(`[data-deg="${d}"]`).checked,
+      value: Number(document.querySelector(`[data-deg-value="${d}"]`).value),
+    };
+  }
+  return o;
+}
+
+/* The crowd recording is fetched on first use, not on page load: it is a
+   megabyte that most visits never need. */
+async function crowdNoise() {
+  if (clip.crowd) return clip.crowd;
+  const res = await fetch('assets/crowd_noise.mp3');
+  if (!res.ok) throw new Error('crowd-noise recording not available');
+  clip.crowd = await toMono8k(await res.blob());
+  return clip.crowd;
+}
+
+/** The selected segment with the chosen degradations, exactly as it will be sent. */
+async function renderClip() {
+  const a = Math.round(clip.start * TARGET_FS);
+  const seg = clip.samples.subarray(a, a + Math.round(clipLen() * TARGET_FS));
+  const opts = degradeOptions();
+  let crowd = null;
+  if (opts.crowd.on) {
+    try {
+      crowd = await crowdNoise();
+    } catch {
+      document.querySelector('[data-deg="crowd"]').checked = false;
+      setStatus('Crowd noise is unavailable here (the recording is not on this server); skipped.', true);
+    }
+  }
+  return applyDegradations(seg, opts, crowd, clip.seed);
+}
+
+function stopPreview() {
+  if (clip.player) {
+    try { clip.player.src.stop(); } catch { /* already ended */ }
+    clip.player.ctx.close();
+    clip.player = null;
+  }
+  $('clip-play').textContent = 'Preview clip';
+}
+
+$('clip-play').addEventListener('click', async () => {
+  if (clip.player) { stopPreview(); return; }
+  const y = await renderClip();
+  // Played at 8 kHz -- deliberately. That is what the matcher hears, so the
+  // preview is honest about how little of the original survives.
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = ctx.createBuffer(1, y.length, TARGET_FS);
+  buf.copyToChannel(y, 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  src.onended = () => { if (clip.player?.src === src) stopPreview(); };
+  src.start();
+  clip.player = { ctx, src };
+  $('clip-play').textContent = 'Stop preview';
+});
+
+$('clip-identify').addEventListener('click', async () => {
+  if (busy || !clip.samples) return;
+  busy = true;
+  $('clip-identify').disabled = true;
+  stopPreview();
+  resultEl.classList.add('hidden');
+  try {
+    const y = await renderClip();
+    setStatus('Identifying…');
+    await identify(encodeWav(y), { pickedStart: clip.start });
+  } finally {
+    $('clip-identify').disabled = false;
+    busy = false;
+  }
+});
+
 // --- identify -------------------------------------------------------------
-async function identify(wavBlob) {
+async function identify(wavBlob, context = {}) {
   const form = new FormData();
   form.append('file', wavBlob, 'clip.wav');
 
@@ -122,10 +304,10 @@ async function identify(wavBlob) {
     return;
   }
   setStatus('Done.');
-  renderResult(data);
+  renderResult(data, context);
 }
 
-function renderResult(d) {
+function renderResult(d, context = {}) {
   resultEl.classList.remove('hidden');
   const stats = (extra = []) => `
     <div class="stats">
@@ -165,6 +347,7 @@ function renderResult(d) {
     </div>
     <div class="artist-line">${esc(d.artist)}</div>
     ${stats([
+      ...(context.pickedStart != null ? [['You picked', fmtTime(context.pickedStart)]] : []),
       ['Match at', `${fmtTime(d.offset_s)}`],
       ['Score', d.score],
       ['Confidence', `${Math.round(d.confidence * 100)}%`],
@@ -176,8 +359,11 @@ function renderResult(d) {
       ${d.search_url ? `<a class="hds-link hds-link--small hds-icon--link-external hds-icon-end--link-external" href="${esc(d.search_url)}" target="_blank" rel="noopener">Search the web for this track</a>` : ''}
     </p>
     <p class="small muted">
-      Matched ${fmtTime(d.offset_s)} into the track. This app returns metadata
-      only and never serves audio.
+      Matched ${fmtTime(d.offset_s)} into the track${context.pickedStart != null
+        ? (Math.abs(d.offset_s - context.pickedStart) < 1.5
+          ? ', which agrees with the segment you picked'
+          : `, but you picked ${fmtTime(context.pickedStart)}. If the song is right, it may repeat that passage, or another copy of it may be in your file`)
+        : ''}. This app returns metadata only and never serves audio.
     </p>`;
 }
 

@@ -1,20 +1,32 @@
 # Audio Fingerprinting — MATLAB → Python → browser
 
-A Shazam-style audio identification system: a faithful Python port of a MATLAB
-implementation built for **EE 30025 (Multimedia Signals and Systems)** at Notre
-Dame, wrapped in a web app with live microphone identification.
+**Play a song near your laptop and it names the song in about 70 ms, even
+through noise.** A Shazam-style identifier I first built in MATLAB for a
+Notre Dame signals course, then ported to Python, checked against the
+original, and put on the web.
 
-The algorithm follows A. L.-C. Wang, *"An Industrial-Strength Audio Search
-Algorithm"*, ISMIR 2003 — spectrogram → constellation peak-picking →
-combinatorial target-zone hashing → δt-histogram matching.
+![Demo: a clip is picked from a song, buried in hiss and muffled, and still identified at the right timestamp](docs/media/demo.gif)
+
+*The clip above has noise as loud as the music and everything above 1.5 kHz
+filtered out. It is still identified, at the exact second it was taken from.*
 
 | | |
 |---|---|
+| Algorithm | A. L.-C. Wang, *"An Industrial-Strength Audio Search Algorithm"* (ISMIR 2003): spectrogram → constellation peaks → combinatorial hashes → time-offset voting |
 | Demo corpus | 393 Creative Commons tracks (113 CC BY, 280 CC BY-NC), 25.6 h |
 | Fingerprints | 3,999,308 hashes (1,917,095 unique) |
-| Query latency | ~30 ms for a 10 s clip, end to end (incidental, see below) |
+| Query latency | ~30–70 ms for a 10 s clip, end to end (observed, not benchmarked) |
 | Parity with MATLAB | hash count **exact** (167,471 = 167,471); accuracy surface *r* = 0.97 |
-| Tests | 86, all on synthesised signals |
+| Tests | 92, all on synthesised signals; CI on Python 3.11 and 3.13 |
+| Stack | Python · NumPy/SciPy · SQLite · FastAPI · vanilla JS + Web Audio · Docker |
+
+<table><tr>
+<td><img src="docs/media/clip-editor.png" alt="Clip editor: waveform with the selected 10 s segment highlighted, and degradation controls" width="100%"></td>
+<td><img src="docs/media/how-it-works.png" alt="How it works tab: the pipeline from spectrogram to match" width="100%"></td>
+</tr><tr>
+<td align="center"><sub>Pick any 5–30 s of a file and degrade it the way the original project's robustness tests did</sub></td>
+<td align="center"><sub>The pipeline, explained in the app itself</sub></td>
+</tr></table>
 
 ---
 
@@ -61,9 +73,10 @@ backend/
   fingerprint/       The port: spectrogram, peaks, hashes, database, matcher.
   ingest/            Dataset pipeline: sources, licences, validation, manifest.
   api/               FastAPI service.
-  tests/             86 tests, no audio required.
+  tests/             92 tests, no audio required.
   build_db.py        Build a fingerprint database from a folder of audio.
-frontend/            Vanilla JS: mic capture, results, Origins pages.
+frontend/            Vanilla JS: mic capture, clip editor, degradations, song list.
+deploy/              One-process server (API + frontend) for hosting.
 validation/          MATLAB↔Python parity harness, threshold measurement.
 docs/                Ingest and threshold design notes.
 data/                Audio corpora (git-ignored) and derived databases.
@@ -110,6 +123,26 @@ python frontend/serve.py
 ```
 
 Then open <http://127.0.0.1:5173>.
+
+## Deploy
+
+One container serves the API and the page from one port
+([`deploy/server.py`](deploy/server.py)). The database is a build product, not
+source, so it is published as a release asset and downloaded at build time:
+
+```bash
+docker build --build-arg DB_URL=<release asset URL>/fingerprints.sqlite -t fingerprint .
+docker run -p 7860:7860 fingerprint
+```
+
+The image contains no audio at all: `.dockerignore` leaves out `data/` and
+`matlab_reference/`. The crowd-noise degradation is therefore local-only (its
+recording's provenance was never documented), and the page says so if it is
+selected.
+
+Screenshots and the GIF above are recorded by
+[`docs/media/record_demo.py`](docs/media/record_demo.py), which drives the real
+UI against a running instance — the result shown is what the API returned.
 
 ## Fetch more tracks
 
@@ -167,8 +200,8 @@ hash-layout well-formedness, 13/13 known-query identification with offsets
 accurate to under one 64 ms frame, and a noise-robustness surface correlating
 with MATLAB's at *r* = 0.970.
 
-**Not verified: per-hash *value* parity.** MATLAB is not installed on the
-development machine, and the saved hash table is a `containers.Map` serialised
+**Not verified: per-hash *value* parity.** It needs a MATLAB run, which has
+not been done, and the saved hash table is a `containers.Map` serialised
 as an MCOS opaque object that SciPy cannot decode.
 `validation/export_matlab_fixtures.m` closes this in one MATLAB run — it calls
 the reference functions unmodified via `addpath` and writes plain `-v6` arrays;

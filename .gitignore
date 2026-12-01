@@ -77,3 +77,9 @@ frontend/.vite/
 # project's -- keep it local.
 data/library.sqlite
 data/library.sqlite-*
+
+# The demo database is ~150 MB, past GitHub's file limit, and is a build
+# product of the ingest pipeline. It is published as a GitHub release asset
+# instead, which the Dockerfile downloads. An older 45 MB build remains in
+# early history.
+data/fingerprints.sqlite

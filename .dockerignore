@@ -1,0 +1,9 @@
+.git
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+data
+matlab_reference
+validation
+docs

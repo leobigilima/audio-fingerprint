@@ -11,11 +11,11 @@ import { recordClip, requestMic, toMono8k, encodeWav, peakLevel, TARGET_FS }
   from './audio.js?v=3';
 import { applyDegradations } from './degrade.js?v=3';
 
-// Same-origin by default so a deployed build needs no edit; falls back to the
-// local API when the page is opened from a static dev server on another port.
-const API = window.location.port === '8000' || window.location.protocol === 'file:'
+// Set by config.js: '' (same origin) when deployed, the local API on port 8000
+// under the development server. Opened as a bare file, assume the local API.
+const API = window.location.protocol === 'file:'
   ? 'http://127.0.0.1:8000'
-  : (window.API_BASE || 'http://127.0.0.1:8000');
+  : (window.API_BASE ?? '');
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $('status');

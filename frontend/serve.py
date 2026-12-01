@@ -10,8 +10,8 @@ one component that must not have one.
 
     python frontend/serve.py          # http://127.0.0.1:5173
 """
-import http.server
 import functools
+import http.server
 import pathlib
 import sys
 
@@ -27,6 +27,20 @@ CROWD = root.parent / "matlab_reference" / "crowd_noise.mp3"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # In development the API is a separate process on port 8000; the
+        # committed config.js says "same origin", which is right only when
+        # deployed. Answer it here instead of editing the file.
+        if self.path.split("?", 1)[0] == "/config.js":
+            body = b"window.API_BASE = 'http://127.0.0.1:8000';\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
     def translate_path(self, path):
         if path.split("?", 1)[0] == "/assets/crowd_noise.mp3":
             return str(CROWD)
@@ -42,5 +56,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 handler = functools.partial(Handler, directory=str(root))
 print(f"Frontend  -> http://127.0.0.1:{PORT}")
-print(f"Expecting API at http://127.0.0.1:8000 (uvicorn backend.api.app:app)")
+print("Expecting API at http://127.0.0.1:8000 (uvicorn backend.api.app:app)")
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler).serve_forever()

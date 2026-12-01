@@ -8,8 +8,8 @@
  */
 
 import { recordClip, requestMic, toMono8k, encodeWav, peakLevel, TARGET_FS }
-  from './audio.js';
-import { applyDegradations } from './degrade.js';
+  from './audio.js?v=3';
+import { applyDegradations } from './degrade.js?v=3';
 
 // Same-origin by default so a deployed build needs no edit; falls back to the
 // local API when the page is opened from a static dev server on another port.
@@ -86,6 +86,12 @@ $('record').addEventListener('click', async () => {
 // segment is uploaded.
 const clip = { samples: null, start: 0, seed: 1, crowd: null, player: null };
 const DEGS = ['white', 'crowd', 'distort', 'muffle'];
+// Every slider gets harsher to the right. For noise that means a LOWER SNR
+// and for the speaker a LOWER cutoff, so those sliders store a mirrored
+// position (the negated SNR, 3900 - cutoff) and this maps it back to the
+// physical setting, which is what is displayed and applied.
+const DEG_PARAM = { white: (v) => -v, crowd: (v) => -v,
+  distort: (v) => v, muffle: (v) => 3900 - v };
 const DEG_UNITS = { white: (v) => `${v} dB`, crowd: (v) => `${v} dB`,
   distort: (v) => `×${v}`, muffle: (v) => `${v} Hz` };
 
@@ -196,7 +202,7 @@ function drawWave() {
 for (const d of DEGS) {
   const slider = document.querySelector(`[data-deg-value="${d}"]`);
   const out = document.querySelector(`[data-deg-out="${d}"]`);
-  const show = () => { out.textContent = DEG_UNITS[d](slider.value); };
+  const show = () => { out.textContent = DEG_UNITS[d](DEG_PARAM[d](Number(slider.value))); };
   slider.addEventListener('input', () => {
     document.querySelector(`[data-deg="${d}"]`).checked = true;
     stopPreview(); show();
@@ -210,7 +216,7 @@ function degradeOptions() {
   for (const d of DEGS) {
     o[d] = {
       on: document.querySelector(`[data-deg="${d}"]`).checked,
-      value: Number(document.querySelector(`[data-deg-value="${d}"]`).value),
+      value: DEG_PARAM[d](Number(document.querySelector(`[data-deg-value="${d}"]`).value)),
     };
   }
   return o;

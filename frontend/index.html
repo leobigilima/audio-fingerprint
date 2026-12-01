@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="vendor/hds-core/base.css">
 <link rel="stylesheet" href="vendor/hds-core/components.css">
 <link rel="stylesheet" href="vendor/hds-core/icons.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
@@ -92,30 +92,30 @@
       </div>
 
       <fieldset class="degrade">
-        <legend>Degrade the clip <span class="muted small">— as in the original project's robustness tests</span></legend>
+        <legend>Degrade the clip <span class="muted small">— as in the original project's robustness tests. Slide right for harsher.</span></legend>
         <div class="deg-row">
           <label><input type="checkbox" data-deg="white"> White noise</label>
-          <input type="range" data-deg-value="white" min="-15" max="30" step="1" value="10" aria-label="White noise SNR">
+          <input type="range" data-deg-value="white" min="-30" max="15" step="1" value="-10" aria-label="White noise strength">
           <output data-deg-out="white"></output>
-          <span class="small muted">Gaussian, at this SNR (<code>add_noise.m</code>)</span>
+          <span class="small muted">Hiss; song-to-noise ratio (<code>add_noise.m</code>)</span>
         </div>
         <div class="deg-row">
           <label><input type="checkbox" data-deg="crowd"> Crowd noise</label>
-          <input type="range" data-deg-value="crowd" min="-15" max="30" step="1" value="5" aria-label="Crowd noise SNR">
+          <input type="range" data-deg-value="crowd" min="-30" max="15" step="1" value="-5" aria-label="Crowd noise strength">
           <output data-deg-out="crowd"></output>
-          <span class="small muted">The project's bar recording (<code>add_crowd_noise.m</code>)</span>
+          <span class="small muted">The project's bar recording; song-to-noise ratio (<code>add_crowd_noise.m</code>)</span>
         </div>
         <div class="deg-row">
           <label><input type="checkbox" data-deg="distort"> Distortion</label>
-          <input type="range" data-deg-value="distort" min="1" max="30" step="1" value="8" aria-label="Distortion drive">
+          <input type="range" data-deg-value="distort" min="1" max="30" step="1" value="8" aria-label="Distortion strength">
           <output data-deg-out="distort"></output>
           <span class="small muted">Soft clipping, like an overloaded phone mic</span>
         </div>
         <div class="deg-row">
           <label><input type="checkbox" data-deg="muffle"> Muffled speaker</label>
-          <input type="range" data-deg-value="muffle" min="400" max="3500" step="100" value="1500" aria-label="Speaker cutoff frequency">
+          <input type="range" data-deg-value="muffle" min="400" max="3500" step="100" value="2400" aria-label="Muffling strength">
           <output data-deg-out="muffle"></output>
-          <span class="small muted">Low-pass, like a cheap speaker or a wall</span>
+          <span class="small muted">Removes sound above this pitch, like a wall</span>
         </div>
       </fieldset>
 
@@ -376,6 +376,8 @@
   </p>
 </footer>
 
-<script type="module" src="app.js"></script>
+<!-- ?v= is bumped when these files change: a new URL cannot be served from a
+     stale browser cache, which a plain reload does not reliably prevent. -->
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

@@ -19,7 +19,7 @@
  * an explicit RNG for the same reason (backend/fingerprint/degrade.py).
  */
 
-import { TARGET_FS } from './audio.js';
+import { TARGET_FS } from './audio.js?v=3';
 
 /* mulberry32: tiny, fast, good enough for test noise. Not for anything that
    needs to be unpredictable. */
